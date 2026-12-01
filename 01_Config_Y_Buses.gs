@@ -305,21 +305,70 @@ function UpdateLiveBanner(statusText, statusColor, pathText) {
     setMergedBox(sheet, UI_CONFIG.LIVE_PATH_MONITOR, pathText, "#FEF08A", "#0F172A");
   }
 }
+/**
+ * Pone los 4 buses del sistema explícitamente en estado de reposo (High-Z).
+ */
+function ResetBusesToHighZ() {
+  const sheet = getSheet(UI_CONFIG.SHEETS.MAIN);
+  if (!sheet) return;
+  Object.keys(UI_CONFIG.BUSES).forEach(key => {
+    const b = UI_CONFIG.BUSES[key];
+    setMergedBox(sheet, b.range, `${b.label} | [High-Z]`, b.baseColor, "#FFFFFF");
+  });
+}
 
+/**
+ * Muestra en tiempo real qué bus está activo (Nombre + Origen ➔ Destino + Dato)
+ * y marca explícitamente los otros 3 buses en estado [High-Z].
+ */
+/**
+ * Muestra en tiempo real qué bus está activo (Nombre + Origen ➔ Destino + Dato),
+ * ilumina el Bus de Control con las señales activas de la micro-palabra,
+ * y marca los buses inactivos en estado [High-Z].
+ */
 function AnimateBusTransfer(busKey, sourceLabel, targetLabel, hexValue, signals) {
   const sheet = getSheet(UI_CONFIG.SHEETS.MAIN);
-  const busCfg = UI_CONFIG.BUSES[busKey] || UI_CONFIG.BUSES.INTERNO;
+  const activeKey = UI_CONFIG.BUSES[busKey] ? busKey : "INTERNO";
+  const busCfg = UI_CONFIG.BUSES[activeKey];
+  const activeSigs = signals || [];
 
-  if (signals) SetControlSignals(signals);
+  if (signals) SetControlSignals(activeSigs);
 
-  const routeMsg = `⚡ ${sourceLabel} ━━[${busCfg.label}: ${hexValue}]━━► ${targetLabel}`;
+  const routeMsg = `⚡ ${sourceLabel} ━━[${busCfg.label}: ${hexValue}h]━━► ${targetLabel}`;
   UpdateLiveBanner(null, null, routeMsg);
 
-  if (TURBO_MODE || getAnimDelay() <= 0) return;
+  // Actualizar las 4 barras de buses (incluso en Modo Turbo)
+  Object.keys(UI_CONFIG.BUSES).forEach(key => {
+    const b = UI_CONFIG.BUSES[key];
+    if (key === activeKey) {
+      setMergedBox(
+        sheet,
+        b.range,
+        `${b.label} | ⚡ ${sourceLabel} ➔ ${targetLabel} [${hexValue}h]`,
+        b.activeColor,
+        "#000000"
+      );
+    } else if (key === "CONTROL" && activeSigs.length > 0) {
+      setMergedBox(
+        sheet,
+        b.range,
+        `${b.label} | ⚡ [${activeSigs.join(" + ")}]`,
+        b.activeColor,
+        "#000000"
+      );
+    } else {
+      setMergedBox(sheet, b.range, `${b.label} | [High-Z]`, b.baseColor, "#FFFFFF");
+    }
+  });
 
-  setMergedBox(sheet, busCfg.range, `${busCfg.label}  ⚡ [${hexValue}] ⚡`, busCfg.activeColor, "#000000");
-  SmartWait(getAnimDelay());
-  setMergedBox(sheet, busCfg.range, busCfg.label, busCfg.baseColor, "#FFFFFF");
+  // Registrar el uso del bus en la Bitácora cuando se ejecuta paso a paso (STEP)
+  if (!TURBO_MODE) {
+    const sigText = activeSigs.length > 0 ? ` | Ctrl: [${activeSigs.join(", ")}]` : "";
+    WriteLog(`🚌 [${busCfg.label}] ${sourceLabel} ➔ ${targetLabel} (${hexValue}h)${sigText}`);
+    if (getAnimDelay() > 0) {
+      SmartWait(getAnimDelay());
+    }
+  }
 }
 
 function PulseRegister(regName, color) {

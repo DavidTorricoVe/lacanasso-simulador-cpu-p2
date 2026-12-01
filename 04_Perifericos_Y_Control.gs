@@ -755,6 +755,7 @@ function BtnReset() {
   };
   SaveCPUState();
   SetControlSignals([]);
+  ResetBusesToHighZ();
   SyncPeripheralsFromRAM();
   ClearLog();
 
