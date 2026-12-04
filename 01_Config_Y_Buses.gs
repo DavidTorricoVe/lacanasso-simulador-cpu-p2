@@ -9,11 +9,12 @@ var TURBO_MODE = false;
 
 var UI_CONFIG = {
   SHEETS: {
-    MAIN: "Hoja 1",
-    VIRTUAL: "Memoria_Virtual_Swap",
-    ISA: "ISA",
-    EDITOR: "Editor"
-  },
+  MAIN: "Hoja 1",
+  VIRTUAL: "Memoria_Virtual_Swap",
+  ISA: "ISA",
+  EDITOR: "Editor",
+  CATALOG: "Catalogo_Programas"
+},
   BANNER_STATUS: "T2:AA2",
   LIVE_PATH_MONITOR: "K2:R2",
   BUSES: {

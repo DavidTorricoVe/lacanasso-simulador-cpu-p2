@@ -951,3 +951,243 @@ function VolcarProgramaEnIDE(ideLines, pcInicial, politica, textoTeclado, titulo
     );
   }
 }
+// ============================================================================
+// MÓDULO EDITOR CRUD PERSISTENTE (TAREA #37 - EXAMEN FINAL)
+// ============================================================================
+
+/**
+ * Lee todos los programas almacenados en la hoja Catalogo_Programas.
+ */
+function GetAllCatalogPrograms() {
+  const catSheet = EnsureCatalogSheetExists();
+  const lastRow = catSheet.getLastRow();
+  if (lastRow < 2) return [];
+  const data = catSheet.getRange(2, 1, lastRow - 1, 9).getValues();
+  return data
+    .map((row, idx) => ({
+      rowIndex: idx + 2,
+      id: (row[0] || "").toString().trim(),
+      name: (row[1] || "").toString().trim(),
+      desc: (row[2] || "").toString().trim(),
+      pc: (row[3] || "00").toString().trim(),
+      policy: (row[4] || "FIFO").toString().trim(),
+      kbd: (row[5] || "").toString().trim(),
+      codeJson: (row[6] || "[]").toString(),
+      type: (row[7] || "CUSTOM").toString().trim()
+    }))
+    .filter(p => p.id !== "" && p.name !== "");
+}
+
+/**
+ * Extrae únicamente las líneas con contenido del IDE en la pestaña Editor.
+ */
+function ExtractCurrentIDELines() {
+  const editorSheet = getSheet(UI_CONFIG.SHEETS.EDITOR);
+  const rows = editorSheet.getRange(UI_CONFIG.EDITOR.IDE_RANGE).getValues();
+  const compact = [];
+  for (let i = 0; i < rows.length; i++) {
+    const label = (rows[i][1] || "").toString().trim();
+    const inst = (rows[i][2] || "").toString().trim();
+    const opnd = (rows[i][3] || "").toString().trim();
+    if (label || inst || opnd) {
+      compact.push([String(i + 1), label, inst, opnd, ""]);
+    }
+  }
+  return compact;
+}
+
+/**
+ * CRUD 1 - CREATE: Crea un nuevo programa desde cero y lo registra en Catalogo_Programas.
+ */
+function BtnCRUD_NuevoPrograma() {
+  const ui = SpreadsheetApp.getUi();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const catSheet = EnsureCatalogSheetExists();
+  const editorSheet = getSheet(UI_CONFIG.SHEETS.EDITOR);
+
+  const nameResp = ui.prompt(
+    "🆕 Crear Nuevo Programa (CRUD)",
+    "Ingresa el nombre del nuevo programa ensamblador:",
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (nameResp.getSelectedButton() !== ui.Button.OK) return;
+  const progName = nameResp.getResponseText().trim();
+  if (!progName) {
+    ui.alert("⚠️ El nombre del programa no puede estar vacío.");
+    return;
+  }
+
+  const descResp = ui.prompt(
+    "📝 Descripción del Programa",
+    "Ingresa una breve descripción (opcional):",
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (descResp.getSelectedButton() !== ui.Button.OK) return;
+  const progDesc = descResp.getResponseText().trim() || "Programa personalizado del usuario";
+
+  // Plantilla inicial limpia y válida en la ISA
+  const starterLines = [
+    ["1", "INICIO", "MOV AX, imm", "05h", ""],
+    ["2", "", "ADD AX, BX", "", ""],
+    ["3", "FIN", "HLT", "", ""]
+  ];
+
+  const newId = "USR-" + String(Date.now()).slice(-4);
+  const newRow = [
+    newId, progName, progDesc, "00", "FIFO", "",
+    JSON.stringify(starterLines), "CUSTOM", new Date().toLocaleString()
+  ];
+  catSheet.appendRow(newRow);
+
+  // Cargar la plantilla en el Editor para que el usuario lo edite
+  const emptyIDE = Array.from({ length: 35 }, (_, idx) => [String(idx + 1), "", "", "", ""]);
+  starterLines.forEach((line, i) => { emptyIDE[i] = line; });
+
+  const ideRange = editorSheet.getRange(UI_CONFIG.EDITOR.IDE_RANGE);
+  ideRange.clearContent().setBackground("#FFFFFF").setNumberFormat('@').setValues(emptyIDE);
+  editorSheet.getRange(UI_CONFIG.EDITOR.ACTIVE_PROG_CELL).setValue(progName);
+  editorSheet.getRange(UI_CONFIG.EDITOR.START_PC_CELL).setNumberFormat('@').setValue("00");
+  editorSheet.getRange(UI_CONFIG.EDITOR.POLICY_CELL).setValue("FIFO");
+  editorSheet.getRange(UI_CONFIG.EDITOR.INIT_KBD_CELL).setValue("");
+
+  ss.setActiveSheet(editorSheet);
+  ss.toast(`Programa "${progName}" (${newId}) creado. Edita el código y usa 'Guardar Cambios'.`, "✅ Creado en Catálogo", 6);
+}
+
+/**
+ * CRUD 2 - READ / OPEN: Muestra el catálogo y carga el programa elegido en el Editor.
+ */
+function BtnCRUD_AbrirPrograma() {
+  const ui = SpreadsheetApp.getUi();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const editorSheet = getSheet(UI_CONFIG.SHEETS.EDITOR);
+  const programs = GetAllCatalogPrograms();
+
+  if (programs.length === 0) {
+    ui.alert("📂 El catálogo está vacío. Usa 'Crear Nuevo Programa' primero.");
+    return;
+  }
+
+  const listText = programs.map((p, i) => `${i + 1}) [${p.id}] ${p.name}`).join("\n");
+  const resp = ui.prompt(
+    "📂 Abrir Programa del Catálogo (CRUD)",
+    `Escribe el NÚMERO del programa que deseas abrir en el Editor:\n\n${listText}`,
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (resp.getSelectedButton() !== ui.Button.OK) return;
+
+  const choice = parseInt(resp.getResponseText().trim(), 10);
+  if (isNaN(choice) || choice < 1 || choice > programs.length) {
+    ui.alert("❌ Número inválido. Intenta nuevamente.");
+    return;
+  }
+
+  const selected = programs[choice - 1];
+  let parsedLines = [];
+  try {
+    parsedLines = JSON.parse(selected.codeJson);
+  } catch (e) {
+    parsedLines = [];
+  }
+
+  const emptyIDE = Array.from({ length: 35 }, (_, idx) => [String(idx + 1), "", "", "", ""]);
+  for (let i = 0; i < parsedLines.length && i < 35; i++) {
+    emptyIDE[i] = parsedLines[i];
+  }
+
+  const ideRange = editorSheet.getRange(UI_CONFIG.EDITOR.IDE_RANGE);
+  ideRange.clearContent().setBackground("#FFFFFF").setNumberFormat('@').setValues(emptyIDE);
+  editorSheet.getRange(UI_CONFIG.EDITOR.ACTIVE_PROG_CELL).setValue(selected.name);
+  editorSheet.getRange(UI_CONFIG.EDITOR.START_PC_CELL).setNumberFormat('@').setValue(selected.pc);
+  editorSheet.getRange(UI_CONFIG.EDITOR.POLICY_CELL).setValue(selected.policy);
+  editorSheet.getRange(UI_CONFIG.EDITOR.INIT_KBD_CELL).setValue(selected.kbd);
+
+  BtnEnsamblarIDE();
+  ss.setActiveSheet(editorSheet);
+  ss.toast(`"${selected.name}" cargado en el Editor. Puedes modificarlo, guardarlo o ejecutarlo.`, "📂 Programa Abierto", 5);
+}
+
+/**
+ * CRUD 3 - UPDATE: Guarda de forma persistente las modificaciones del programa actual en el catálogo.
+ */
+function BtnCRUD_GuardarCambios() {
+  const ui = SpreadsheetApp.getUi();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const catSheet = EnsureCatalogSheetExists();
+  const editorSheet = getSheet(UI_CONFIG.SHEETS.EDITOR);
+
+  const currentName = (editorSheet.getRange(UI_CONFIG.EDITOR.ACTIVE_PROG_CELL).getValue() || "").toString().trim();
+  if (!currentName) {
+    ui.alert("⚠️ No hay nombre de programa en la celda M2. Escribe un nombre o usa 'Crear Nuevo Programa'.");
+    return;
+  }
+
+  const lines = ExtractCurrentIDELines();
+  if (lines.length === 0) {
+    ui.alert("⚠️ El IDE está vacío. Escribe al menos una instrucción antes de guardar.");
+    return;
+  }
+
+  const pcVal = (editorSheet.getRange(UI_CONFIG.EDITOR.START_PC_CELL).getValue() || "00").toString().trim();
+  const polVal = (editorSheet.getRange(UI_CONFIG.EDITOR.POLICY_CELL).getValue() || "FIFO").toString().trim();
+  const kbdVal = (editorSheet.getRange(UI_CONFIG.EDITOR.INIT_KBD_CELL).getValue() || "").toString().trim();
+  const jsonCode = JSON.stringify(lines);
+  const stamp = new Date().toLocaleString();
+
+  const programs = GetAllCatalogPrograms();
+  const existing = programs.find(p => p.name.toLowerCase() === currentName.toLowerCase());
+
+  if (existing) {
+    catSheet.getRange(existing.rowIndex, 4, 1, 4).setNumberFormat('@').setValues([[pcVal, polVal, kbdVal, jsonCode]]);
+    catSheet.getRange(existing.rowIndex, 9).setValue(stamp);
+    ss.toast(`Cambios guardados permanentemente en "${existing.name}" (${existing.id}).`, "💾 Guardado (Update)", 5);
+  } else {
+    const newId = "USR-" + String(Date.now()).slice(-4);
+    catSheet.appendRow([newId, currentName, "Guardado desde Editor IDE", pcVal, polVal, kbdVal, jsonCode, "CUSTOM", stamp]);
+    ss.toast(`Nuevo programa "${currentName}" (${newId}) guardado en el catálogo.`, "💾 Nuevo Guardado", 5);
+  }
+}
+
+/**
+ * CRUD 4 - DELETE: Elimina un programa del catálogo exigiendo confirmación explícita (YES/NO).
+ */
+function BtnCRUD_EliminarPrograma() {
+  const ui = SpreadsheetApp.getUi();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const catSheet = EnsureCatalogSheetExists();
+  const programs = GetAllCatalogPrograms();
+
+  if (programs.length === 0) {
+    ui.alert("📂 No hay programas para eliminar.");
+    return;
+  }
+
+  const listText = programs.map((p, i) => `${i + 1}) [${p.id}] ${p.name} (${p.type})`).join("\n");
+  const resp = ui.prompt(
+    "🗑️ Eliminar Programa del Catálogo (CRUD)",
+    `Escribe el NÚMERO del programa que deseas ELIMINAR:\n\n${listText}`,
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (resp.getSelectedButton() !== ui.Button.OK) return;
+
+  const choice = parseInt(resp.getResponseText().trim(), 10);
+  if (isNaN(choice) || choice < 1 || choice > programs.length) {
+    ui.alert("❌ Número inválido.");
+    return;
+  }
+
+  const target = programs[choice - 1];
+  const confirm = ui.alert(
+    "⚠️ Confirmación de Eliminación",
+    `¿Estás seguro de que deseas eliminar permanentemente "${target.name}" (${target.id}) del catálogo?`,
+    ui.ButtonSet.YES_NO
+  );
+
+  if (confirm !== ui.Button.YES) {
+    ss.toast("Eliminación cancelada por el usuario.", "🛡️ Cancelado", 3);
+    return;
+  }
+
+  catSheet.deleteRow(target.rowIndex);
+  ss.toast(`Programa "${target.name}" eliminado permanentemente del catálogo.`, "🗑️ Eliminado", 5);
+}
