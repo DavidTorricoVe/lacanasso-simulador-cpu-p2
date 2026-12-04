@@ -60,3 +60,39 @@ function HandlePageFault(vpn) {
   PageTable[vpn].PFN = targetFrame; 
   fifoQueue.push(vpn); 
 }
+// =====================================================================
+// AUDITORÍA DE ESTABILIDAD, LÍMITES DE MEMORIA Y VELOCIDAD (TAREA #38)
+// =====================================================================
+
+/**
+ * Valida que una dirección física (00h-FFh) o virtual (000h-1FFh) esté en rango.
+ * Emite una alerta visual en el banner y registra el evento en la bitácora si
+ * excede límites.
+ */
+function ValidateMemoryBounds(addr, isVirtual) {
+  const maxAddr = isVirtual ? 0x1FF : 0xFF;
+  const numAddr = Number(addr);
+  if (isNaN(numAddr) || numAddr < 0 || numAddr > maxAddr) {
+    const scope = isVirtual ? "Virtual (000h-1FFh)" : "RAM Física (00h-FFh)";
+    UpdateLiveBanner(
+      "! ALERTA DE LÍMITE DE MEMORIA (" + scope + ")",
+      "#FF1744",
+      "Dirección fuera de rango detectada: " + addr + " (protegida por máscara)"
+    );
+    WriteLog("! BOUNDS ALERT: Dirección " + addr + " fuera de " + scope + ".");
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Ajusta la velocidad de animación del simulador en la celda U18 (ms).
+ * Presets recomendados: 0 (Turbo), 40 (Normal), 150 (Didáctico/Lento).
+ */
+function SetExecutionSpeed(delayMs) {
+  const sheet = getSheet(UI_CONFIG.SHEETS.MAIN);
+  if (!sheet) return;
+  const safeDelay = Math.max(0, Math.min(Number(delayMs) || 0, 600));
+  sheet.getRange(UI_CONFIG.CPU_PANEL.SPEED_CELL).setValue(safeDelay);
+  WriteLog("Velocidad de ejecución ajustada a " + safeDelay + "ms.");
+}
