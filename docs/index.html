@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lacanasso — Simulador CPU 8-Bits & Módulo Cuántico</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ivory: "#F8F7F4",
+            ink: "#0F172A",
+            slateInk: "#1E293B",
+            tealLab: "#0F766E",
+            terracotta: "#C2410C",
+            borderSoft: "#E2E8F0"
+          },
+          fontFamily: {
+            sans: ["Inter", "system-ui", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background-color: #F8F7F4; color: #0F172A; }
+    .grid-bg {
+      background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .capsule-active {
+      border-color: #0F766E !important;
+      background-color: #F0FDFA !important;
+      box-shadow: 0 4px 14px rgba(15, 118, 110, 0.12);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-tealLab selection:text-white">
+
+  <!-- NAVBAR -->
+  <header class="sticky top-0 z-40 bg-ivory/90 backdrop-blur-md border-b border-borderSoft">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="#top" class="flex items-center gap-3 group">
+        <img src="logo.jpg" alt="Equipo Lacanasso" class="w-9 h-9 rounded-lg object-cover border border-ink/15 shadow-sm" />
+        <div>
+          <span class="font-extrabold tracking-tight text-ink text-base block leading-none">LACANASSO</span>
+          <span class="font-mono text-[11px] text-tealLab font-semibold tracking-wider uppercase">CPU 8-BIT + QISKIT</span>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+        <a href="#architecture" class="hover:text-tealLab transition" data-i18n="nav_arch">Arquitectura</a>
+        <a href="#videos" class="hover:text-tealLab transition" data-i18n="nav_videos">Cápsulas (16)</a>
+        <a href="#quantum" class="hover:text-tealLab transition" data-i18n="nav_quantum">Módulo Cuántico</a>
+        <a href="#docs" class="hover:text-tealLab transition" data-i18n="nav_docs">Documentación</a>
+      </nav>
+
+      <!-- BILINGUAL TOGGLE -->
+      <div class="flex items-center gap-2">
+        <div class="inline-flex rounded-lg border border-borderSoft bg-white p-0.5 shadow-sm">
+          <button id="btn-es" onclick="setLang('es')" class="px-3 py-1 text-xs font-mono font-bold rounded-md transition bg-ink text-white">ES</button>
+          <button id="btn-en" onclick="setLang('en')" class="px-3 py-1 text-xs font-mono font-bold rounded-md transition text-slate-600 hover:text-ink">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO SECTION -->
+  <section id="top" class="relative overflow-hidden grid-bg border-b border-borderSoft">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+      <div class="grid lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-7 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-borderSoft shadow-sm text-xs font-mono font-semibold text-tealLab">
+            <span class="w-2 h-2 rounded-full bg-tealLab animate-pulse"></span>
+            <span data-i18n="hero_badge">EXAMEN FINAL · ARQUITECTURA DE COMPUTADORES · UCB SAN PABLO</span>
+          </div>
+
+          <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-ink leading-[1.1]">
+            <span data-i18n="hero_title_1">Simulador CPU de 8 Bits y</span>
+            <span class="text-tealLab" data-i18n="hero_title_2">Arquitectura Híbrida Cuántica</span>
+          </h1>
+
+          <p class="text-base sm:text-lg text-slate-600 max-w-2xl leading-relaxed" data-i18n="hero_desc">
+            Plataforma interactiva desarrollada por el Equipo Lacanasso: procesador de 8 bits en Google Apps Script con 4 buses tri-estado (High-Z), caché Harvard L1/L2, memoria virtual paginada, IDE ensamblador CRUD y simulación del Estado de Bell |Φ⁺⟩ en Qiskit.
+          </p>
+
+          <div class="flex flex-wrap gap-3 pt-2">
+            <!-- REEMPLAZA EL HREF CON TU LINK PÚBLICO DE GOOGLE SHEETS -->
+<a href="https://docs.google.com/spreadsheets/d/1GSkjrYjDr-xYP_vY09SOu5YP6mDYAkPklD_ZkgIGQ4E/edit?usp=sharing" target="_blank" rel="noopener"               class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-tealLab text-white font-semibold text-sm shadow-sm hover:bg-teal-800 transition">
+              <span data-i18n="btn_simulator">Abrir Simulador en Google Sheets</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <a href="https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2" target="_blank" rel="noopener"
+               class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-ink text-white font-semibold text-sm shadow-sm hover:bg-slate-800 transition">
+              <span data-i18n="btn_github">Repositorio GitHub</span>
+            </a>
+            <a href="#videos"
+               class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white border border-borderSoft text-ink font-semibold text-sm hover:border-tealLab transition">
+              <span data-i18n="btn_watch">Ver Cápsulas de Video</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- TELEMETRY CARD -->
+        <div class="lg:col-span-5">
+          <div class="bg-ink text-white rounded-2xl p-6 shadow-xl border border-slate-700/80 font-mono text-xs space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+              <span class="text-slate-400">SYSTEM_SPEC // LACANASSO_V2</span>
+              <span class="px-2 py-0.5 rounded bg-tealLab/20 text-emerald-300 border border-tealLab/40">HIGH-Z READY</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-slateInk/90 p-3 rounded-xl border border-slate-700/60">
+                <div class="text-slate-400 text-[10px]">REGISTROS CPU</div>
+                <div class="text-sm font-bold text-white mt-1">AX · BX · CX · DX</div>
+                <div class="text-[10px] text-emerald-400 mt-0.5">8-Bit ALU + ZF/CF/SF</div>
+              </div>
+              <div class="bg-slateInk/90 p-3 rounded-xl border border-slate-700/60">
+                <div class="text-slate-400 text-[10px]">BUSES TRI-ESTADO</div>
+                <div class="text-sm font-bold text-amber-300 mt-1">4 Buses · 18 Señales</div>
+                <div class="text-[10px] text-slate-300 mt-0.5">Origen ➔ Destino + High-Z</div>
+              </div>
+              <div class="bg-slateInk/90 p-3 rounded-xl border border-slate-700/60">
+                <div class="text-slate-400 text-[10px]">MEMORIA & MMU</div>
+                <div class="text-sm font-bold text-white mt-1">256B RAM / 512B Swap</div>
+                <div class="text-[10px] text-sky-300 mt-0.5">L1I · L1D · L2 + FIFO/LRU</div>
+              </div>
+              <div class="bg-slateInk/90 p-3 rounded-xl border border-slate-700/60">
+                <div class="text-slate-400 text-[10px]">MÓDULO CUÁNTICO</div>
+                <div class="text-sm font-bold text-orange-300 mt-1">|Φ⁺⟩ Bell State</div>
+                <div class="text-[10px] text-slate-300 mt-0.5">Qiskit Aer · 1024 shots</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE OVERVIEW -->
+  <section id="architecture" class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="mb-10">
+      <p class="font-mono text-xs font-bold uppercase tracking-widest text-terracotta" data-i18n="arch_kicker">INGENIERÍA DEL SISTEMA</p>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-ink mt-1" data-i18n="arch_title">Cuatro Pilares de la Arquitectura</h2>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div class="bg-white p-6 rounded-2xl border border-borderSoft shadow-sm">
+        <div class="font-mono text-xs font-bold text-tealLab mb-2">01 // BUSES & HIGH-Z</div>
+        <h3 class="font-bold text-ink text-base mb-2" data-i18n="card1_t">Depuración Visual en Vivo</h3>
+        <p class="text-sm text-slate-600 leading-relaxed" data-i18n="card1_d">Visualización simultánea del flujo Origen ➔ Destino en los 4 buses, micro-palabra de 18 señales y aislamiento explícito en [High-Z].</p>
+      </div>
+      <div class="bg-white p-6 rounded-2xl border border-borderSoft shadow-sm">
+        <div class="font-mono text-xs font-bold text-tealLab mb-2">02 // IDE & CRUD</div>
+        <h3 class="font-bold text-ink text-base mb-2" data-i18n="card2_t">Editor Ensamblador Persistente</h3>
+        <p class="text-sm text-slate-600 leading-relaxed" data-i18n="card2_d">Ensamblador de 2 pasadas con catálogo persistente en Google Sheets (Crear, Abrir, Guardar y Eliminar con confirmación YES/NO).</p>
+      </div>
+      <div class="bg-white p-6 rounded-2xl border border-borderSoft shadow-sm">
+        <div class="font-mono text-xs font-bold text-tealLab mb-2">03 // CACHÉ & MMU</div>
+        <h3 class="font-bold text-ink text-base mb-2" data-i18n="card3_t">Jerarquía y Memoria Virtual</h3>
+        <p class="text-sm text-slate-600 leading-relaxed" data-i18n="card3_d">Caché Harvard L1I/L1D, L2 Unificada, Page Faults con Write-Back hacia Swap, validación de límites y control de velocidad Turbo/STEP.</p>
+      </div>
+      <div class="bg-white p-6 rounded-2xl border border-borderSoft shadow-sm">
+        <div class="font-mono text-xs font-bold text-terracotta mb-2">04 // QISKIT & CRIOGENIA</div>
+        <h3 class="font-bold text-ink text-base mb-2" data-i18n="card4_t">Entrelazamiento Cuántico</h3>
+        <p class="text-sm text-slate-600 leading-relaxed" data-i18n="card4_d">Simulación del Estado de Bell |Φ⁺⟩ en Python con Qiskit AerSimulator, contrastado con arquitectura clásica y refrigeración a 15 mK.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIDEO THEATER SECTION (16 CAPSULES = 8 PAIRS ES/EN) -->
+  <section id="videos" class="py-16 bg-white border-y border-borderSoft">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+          <p class="font-mono text-xs font-bold uppercase tracking-widest text-tealLab" data-i18n="vid_kicker">SALA DE PROYECCIÓN BILINGÜE</p>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-ink mt-1" data-i18n="vid_title">16 Cápsulas de Video (8 Pares ES / EN)</h2>
+          <p class="text-sm text-slate-600 mt-1" data-i18n="vid_sub">Selecciona cualquier par para reproducir la demostración con subtítulos CC sincronizados en el idioma activo.</p>
+        </div>
+        <div class="inline-flex items-center gap-2 text-xs font-mono bg-ivory border border-borderSoft px-3 py-2 rounded-lg">
+          <span class="text-slate-500" data-i18n="vid_lang_label">Pista activa:</span>
+          <span id="active-track-badge" class="font-bold text-tealLab">ESPAÑOL (CC)</span>
+        </div>
+      </div>
+
+      <!-- THEATER PLAYER -->
+      <div class="grid lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8">
+          <div class="rounded-2xl overflow-hidden bg-ink border border-slate-800 shadow-lg aspect-video relative" id="player-container">
+            <!-- Se rellena dinámicamente con JS -->
+          </div>
+          <div class="mt-4 bg-ivory rounded-xl p-5 border border-borderSoft flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="font-mono text-xs font-bold text-terracotta" id="player-meta">PAR 01 · DAVID</div>
+              <h3 class="text-lg font-bold text-ink mt-0.5" id="player-title">Título de la cápsula</h3>
+              <p class="text-sm text-slate-600 mt-1" id="player-desc">Descripción técnica de la cápsula.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- PLAYLIST (8 PAIRS) -->
+        <div class="lg:col-span-4 space-y-2.5 max-h-[520px] overflow-y-auto pr-1" id="capsule-list">
+          <!-- Generado por JS -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUANTUM COMPUTING SHOWCASE -->
+  <section id="quantum" class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="mb-10">
+      <p class="font-mono text-xs font-bold uppercase tracking-widest text-terracotta" data-i18n="q_kicker">VITRINA DE COMPUTACIÓN CUÁNTICA</p>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-ink mt-1" data-i18n="q_title">Estado de Bell |Φ⁺⟩ y Hardware Criogénico</h2>
+      <p class="text-sm sm:text-base text-slate-600 mt-2 max-w-3xl" data-i18n="q_desc">
+        Implementación en Python con Qiskit y AerSimulator (1024 shots). La compuerta Hadamard (H) crea superposición en q₀ y la compuerta CNOT entrelaza q₀ con q₁, produciendo correlación pura entre |00⟩ y |11⟩ (~50% / 50%).
+      </p>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-6">
+      <!-- CIRCUIT CARD -->
+      <div class="bg-white rounded-2xl border border-borderSoft p-5 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <span class="font-mono text-xs font-bold text-tealLab">quantum/bell_circuit.png</span>
+          <span class="text-xs text-slate-400" data-i18n="q_zoom">Clic para ampliar</span>
+        </div>
+        <div class="bg-ivory rounded-xl p-3 border border-borderSoft flex-1 flex items-center justify-center cursor-zoom-in" onclick="openLightbox('assets/bell_circuit.png')">
+          <img src="assets/bell_circuit.png" alt="Circuito Cuántico Estado de Bell" class="max-h-72 w-auto object-contain rounded" />
+        </div>
+        <p class="text-xs text-slate-600 mt-3 leading-relaxed" data-i18n="q_circuit_cap">
+          Circuito unitario de 2 qubits: H(q₀) seguido de CNOT(q₀ → q₁) y medición en registros clásicos c₀, c₁.
+        </p>
+      </div>
+
+      <!-- HISTOGRAM CARD -->
+      <div class="bg-white rounded-2xl border border-borderSoft p-5 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <span class="font-mono text-xs font-bold text-terracotta">quantum/bell_histogram.png</span>
+          <span class="text-xs text-slate-400" data-i18n="q_zoom">Clic para ampliar</span>
+        </div>
+        <div class="bg-ivory rounded-xl p-3 border border-borderSoft flex-1 flex items-center justify-center cursor-zoom-in" onclick="openLightbox('assets/bell_histogram.png')">
+          <img src="assets/bell_histogram.png" alt="Histograma de Mediciones Estado de Bell" class="max-h-72 w-auto object-contain rounded" />
+        </div>
+        <p class="text-xs text-slate-600 mt-3 leading-relaxed" data-i18n="q_hist_cap">
+          Distribución estadística sobre 1024 shots: los estados |01⟩ y |10⟩ desaparecen (0%) confirmando el entrelazamiento cuántico.
+        </p>
+      </div>
+    </div>
+
+    <!-- CRYOGENIC SUMMARY STRIP -->
+    <div class="mt-8 bg-ink text-white rounded-2xl p-6 sm:p-8 border border-slate-800 grid md:grid-cols-3 gap-6">
+      <div>
+        <div class="font-mono text-xs text-orange-300 font-bold">10 – 15 mK</div>
+        <h4 class="font-bold text-base mt-1" data-i18n="cryo1_t">Refrigeración por Dilución</h4>
+        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed" data-i18n="cryo1_d">La QPU superconductora opera más fría que el espacio interestelar para evitar excitaciones térmicas (kBT ≪ ℏω) y preservar T₁ y T₂.</p>
+      </div>
+      <div>
+        <div class="font-mono text-xs text-emerald-300 font-bold">CPU + FPGA ➔ QPU</div>
+        <h4 class="font-bold text-base mt-1" data-i18n="cryo2_t">Arquitectura Híbrida</h4>
+        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed" data-i18n="cryo2_d">El procesador clásico compila el circuito (Qiskit) y la electrónica FPGA envía pulsos de microondas (~4–6 GHz) para controlar los qubits.</p>
+      </div>
+      <div class="flex flex-col justify-between">
+        <div>
+          <div class="font-mono text-xs text-sky-300 font-bold">DOCS // #40</div>
+          <h4 class="font-bold text-base mt-1" data-i18n="cryo3_t">Investigación Técnica Completa</h4>
+          <p class="text-xs text-slate-300 mt-1.5 leading-relaxed" data-i18n="cryo3_d">Consulta el informe bilingüe completo sobre etapas térmicas, decoherencia y contraste con el simulador clásico.</p>
+        </div>
+        <div class="flex gap-3 mt-4">
+          <a href="https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2/blob/develop/docs/QUANTUM_CRYOGENIC_ES.md" target="_blank" rel="noopener" class="text-xs font-mono font-bold text-emerald-300 hover:underline">Leer ES ↗</a>
+          <a href="https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2/blob/develop/docs/QUANTUM_CRYOGENIC_EN.md" target="_blank" rel="noopener" class="text-xs font-mono font-bold text-orange-300 hover:underline">Read EN ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOCUMENTATION LINKS -->
+  <section id="docs" class="py-14 bg-white border-t border-borderSoft">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div>
+        <h2 class="text-xl font-extrabold text-ink" data-i18n="docs_title">Documentación y Recursos del Proyecto</h2>
+        <p class="text-sm text-slate-600 mt-1" data-i18n="docs_sub">Acceso directo a los manuales bilingües, código fuente en Google Apps Script y script de Qiskit.</p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <a href="https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2/blob/develop/README.md" target="_blank" rel="noopener"
+           class="px-4 py-2.5 rounded-xl bg-ivory border border-borderSoft text-sm font-semibold text-ink hover:border-tealLab transition">README (ES) ↗</a>
+        <a href="https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2/blob/develop/README_EN.md" target="_blank" rel="noopener"
+           class="px-4 py-2.5 rounded-xl bg-ivory border border-borderSoft text-sm font-semibold text-ink hover:border-tealLab transition">README (EN) ↗</a>
+        <a href="https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2/blob/develop/quantum/bell_state_simulator.py" target="_blank" rel="noopener"
+           class="px-4 py-2.5 rounded-xl bg-ivory border border-borderSoft text-sm font-mono font-semibold text-tealLab hover:border-tealLab transition">bell_state_simulator.py ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="bg-ink text-slate-400 py-8 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div>
+        <strong class="text-white">Equipo Lacanasso</strong> — David Rodrigo Torrico Vera &amp; Jorge · UCB San Pablo (Santa Cruz, Bolivia)
+      </div>
+      <div class="font-mono">Arquitectura de Computadores · Ing. Paulo César Loayza</div>
+    </div>
+  </footer>
+
+  <!-- LIGHTBOX MODAL -->
+  <div id="lightbox" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden bg-ink/85 backdrop-blur-sm flex items-center justify-center p-4 cursor-zoom-out">
+    <img id="lightbox-img" src="" alt="Vista ampliada" class="max-w-full max-h-[90vh] rounded-xl shadow-2xl bg-ivory p-2" />
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN DE LAS 16 CÁPSULAS DE VIDEO (8 PARES ES / EN)
+    // Cuando graben los videos, peguen solo el ID de YouTube (ej. "dQw4w9WgXcQ")
+    // =========================================================================
+    const VIDEOS = [
+      {
+        pair: 1, owner: "David",
+        es: { title: "Arquitectura General y Ciclo Fetch-Decode-Execute-Store", desc: "Recorrido por el procesador de 8 bits, registros AX–DX, banderas de la ALU y flujo de instrucción.", youtubeId: "" },
+        en: { title: "General Architecture & Fetch-Decode-Execute-Store Cycle", desc: "Walkthrough of the 8-bit processor, AX–DX registers, ALU flags, and instruction cycle.", youtubeId: "" }
+      },
+      {
+        pair: 2, owner: "David",
+        es: { title: "Depuración Visual de los 4 Buses y Estados High-Z", desc: "Demostración en vivo de transferencia Origen ➔ Destino, Bus de Control y aislamiento tri-estado.", youtubeId: "" },
+        en: { title: "Real-Time 4-Bus Visual Debugging & High-Z States", desc: "Live demo of Source ➔ Destination transfers, Control Bus signals, and tri-state isolation.", youtubeId: "" }
+      },
+      {
+        pair: 3, owner: "Jorge",
+        es: { title: "Jerarquía de Caché Harvard (L1I, L1D) y L2 Unificada", desc: "Análisis de Hits, Misses, localidad espacial y métricas de rendimiento en tiempo real.", youtubeId: "" },
+        en: { title: "Harvard Cache Hierarchy (L1I, L1D) & Unified L2", desc: "Analysis of Hits, Misses, spatial locality, and real-time performance metrics.", youtubeId: "" }
+      },
+      {
+        pair: 4, owner: "Jorge",
+        es: { title: "Memoria Virtual Paginada, MMU y Page Faults con Write-Back", desc: "Traducción de 9 bits a 8 bits, reemplazo FIFO/LRU y volcado de páginas sucias al Swap.", youtubeId: "" },
+        en: { title: "Paged Virtual Memory, MMU & Page Faults with Write-Back", desc: "9-bit to 8-bit address translation, FIFO/LRU replacement, and dirty page write-back to Swap.", youtubeId: "" }
+      },
+      {
+        pair: 5, owner: "David",
+        es: { title: "Editor CRUD Persistente e IDE Ensamblador de 2 Pasadas", desc: "Creación, apertura, edición, guardado y eliminación de programas en Catalogo_Programas.", youtubeId: "" },
+        en: { title: "Persistent CRUD Editor & 2-Pass Assembler IDE", desc: "Creating, opening, updating, and deleting assembly programs in Catalogo_Programas.", youtubeId: "" }
+      },
+      {
+        pair: 6, owner: "David",
+        es: { title: "Periféricos Mapeados en Memoria: Teclado FIFO y Pantalla LCD", desc: "Ejecución del Programa 2 leyendo ASCII desde F0h-F7h e imprimiendo en VRAM F8h-FFh.", youtubeId: "" },
+        en: { title: "Memory-Mapped I/O: FIFO Keyboard & 8x1 LCD Display", desc: "Running Program 2 reading ASCII from F0h-F7h and rendering on VRAM F8h-FFh.", youtubeId: "" }
+      },
+      {
+        pair: 7, owner: "Jorge",
+        es: { title: "Auditoría GAS: Límites de Memoria y Controles de Velocidad", desc: "Validación de rangos de memoria (ValidateMemoryBounds), Modo Turbo RUN y pausas STEP.", youtubeId: "" },
+        en: { title: "GAS Audit: Memory Bounds Alerts & Execution Speed Controls", desc: "Memory range validation (ValidateMemoryBounds), Turbo RUN mode, and STEP delays.", youtubeId: "" }
+      },
+      {
+        pair: 8, owner: "Jorge",
+        es: { title: "Simulación del Estado de Bell |Φ⁺⟩ en Qiskit y Criogenia", desc: "Circuito cuántico H + CNOT en AerSimulator (1024 shots) y arquitectura híbrida a 15 mK.", youtubeId: "" },
+        en: { title: "Bell State |Φ⁺⟩ Simulation in Qiskit & Cryogenic Hardware", desc: "H + CNOT quantum circuit on AerSimulator (1024 shots) and 15 mK hybrid architecture.", youtubeId: "" }
+      }
+    ];
+
+    const I18N = {
+      es: {
+        nav_arch: "Arquitectura", nav_videos: "Cápsulas (16)", nav_quantum: "Módulo Cuántico", nav_docs: "Documentación",
+        hero_badge: "EXAMEN FINAL · ARQUITECTURA DE COMPUTADORES · UCB SAN PABLO",
+        hero_title_1: "Simulador CPU de 8 Bits y ", hero_title_2: "Arquitectura Híbrida Cuántica",
+        hero_desc: "Plataforma interactiva desarrollada por el Equipo Lacanasso: procesador de 8 bits en Google Apps Script con 4 buses tri-estado (High-Z), caché Harvard L1/L2, memoria virtual paginada, IDE ensamblador CRUD y simulación del Estado de Bell |Φ⁺⟩ en Qiskit.",
+        btn_simulator: "Abrir Simulador en Google Sheets", btn_github: "Repositorio GitHub", btn_watch: "Ver Cápsulas de Video",
+        arch_kicker: "INGENIERÍA DEL SISTEMA", arch_title: "Cuatro Pilares de la Arquitectura",
+        card1_t: "Depuración Visual en Vivo", card1_d: "Visualización simultánea del flujo Origen ➔ Destino en los 4 buses, micro-palabra de 18 señales y aislamiento explícito en [High-Z].",
+        card2_t: "Editor Ensamblador Persistente", card2_d: "Ensamblador de 2 pasadas con catálogo persistente en Google Sheets (Crear, Abrir, Guardar y Eliminar con confirmación YES/NO).",
+        card3_t: "Jerarquía y Memoria Virtual", card3_d: "Caché Harvard L1I/L1D, L2 Unificada, Page Faults con Write-Back hacia Swap, validación de límites y control de velocidad Turbo/STEP.",
+        card4_t: "Entrelazamiento Cuántico", card4_d: "Simulación del Estado de Bell |Φ⁺⟩ en Python con Qiskit AerSimulator, contrastado con arquitectura clásica y refrigeración a 15 mK.",
+        vid_kicker: "SALA DE PROYECCIÓN BILINGÜE", vid_title: "16 Cápsulas de Video (8 Pares ES / EN)",
+        vid_sub: "Selecciona cualquier par para reproducir la demostración con subtítulos CC sincronizados en el idioma activo.",
+        vid_lang_label: "Pista activa:",
+        q_kicker: "VITRINA DE COMPUTACIÓN CUÁNTICA", q_title: "Estado de Bell |Φ⁺⟩ y Hardware Criogénico",
+        q_desc: "Implementación en Python con Qiskit y AerSimulator (1024 shots). La compuerta Hadamard (H) crea superposición en q₀ y la compuerta CNOT entrelaza q₀ con q₁, produciendo correlación pura entre |00⟩ y |11⟩ (~50% / 50%).",
+        q_zoom: "Clic para ampliar",
+        q_circuit_cap: "Circuito unitario de 2 qubits: H(q₀) seguido de CNOT(q₀ → q₁) y medición en registros clásicos c₀, c₁.",
+        q_hist_cap: "Distribución estadística sobre 1024 shots: los estados |01⟩ y |10⟩ desaparecen (0%) confirmando el entrelazamiento cuántico.",
+        cryo1_t: "Refrigeración por Dilución", cryo1_d: "La QPU superconductora opera más fría que el espacio interestelar para evitar excitaciones térmicas (kBT ≪ ℏω) y preservar T₁ y T₂.",
+        cryo2_t: "Arquitectura Híbrida", cryo2_d: "El procesador clásico compila el circuito (Qiskit) y la electrónica FPGA envía pulsos de microondas (~4–6 GHz) para controlar los qubits.",
+        cryo3_t: "Investigación Técnica Completa", cryo3_d: "Consulta el informe bilingüe completo sobre etapas térmicas, decoherencia y contraste con el simulador clásico.",
+        docs_title: "Documentación y Recursos del Proyecto", docs_sub: "Acceso directo a los manuales bilingües, código fuente en Google Apps Script y script de Qiskit."
+      },
+      en: {
+        nav_arch: "Architecture", nav_videos: "Capsules (16)", nav_quantum: "Quantum Module", nav_docs: "Documentation",
+        hero_badge: "FINAL EXAM · COMPUTER ARCHITECTURE · UCB SAN PABLO",
+        hero_title_1: "8-Bit CPU Simulator & ", hero_title_2: "Hybrid Quantum Architecture",
+        hero_desc: "Interactive platform built by Team Lacanasso: an 8-bit processor in Google Apps Script featuring 4 tri-state buses (High-Z), Harvard L1/L2 cache, paged virtual memory, a persistent CRUD assembler IDE, and Bell State |Φ⁺⟩ simulation in Qiskit.",
+        btn_simulator: "Open Google Sheets Simulator", btn_github: "GitHub Repository", btn_watch: "Watch Video Capsules",
+        arch_kicker: "SYSTEM ENGINEERING", arch_title: "Four Architectural Pillars",
+        card1_t: "Real-Time Visual Debugging", card1_d: "Simultaneous Source ➔ Destination flow across all 4 buses, 18-signal control word, and explicit [High-Z] tri-state isolation.",
+        card2_t: "Persistent Assembler IDE", card2_d: "2-pass assembler with a persistent program catalog in Google Sheets (Create, Open, Save, and Delete with YES/NO confirmation).",
+        card3_t: "Cache & Virtual Memory", card3_d: "Harvard L1I/L1D, Unified L2, Page Faults with Swap Write-Back, memory bounds validation, and Turbo/STEP speed controls.",
+        card4_t: "Quantum Entanglement", card4_d: "Bell State |Φ⁺⟩ simulation in Python using Qiskit AerSimulator, contrasted against classical execution and 15 mK cryogenics.",
+        vid_kicker: "BILINGUAL THEATER STAGE", vid_title: "16 Video Capsules (8 ES / EN Pairs)",
+        vid_sub: "Select any pair to watch the technical demonstration with synchronized CC subtitles in the active language.",
+        vid_lang_label: "Active track:",
+        q_kicker: "QUANTUM COMPUTING SHOWCASE", q_title: "Bell State |Φ⁺⟩ & Cryogenic Hardware",
+        q_desc: "Python implementation using Qiskit and AerSimulator (1024 shots). A Hadamard gate (H) places q₀ in superposition and a CNOT gate entangles q₀ with q₁, yielding pure correlation between |00⟩ and |11⟩ (~50% / 50%).",
+        q_zoom: "Click to enlarge",
+        q_circuit_cap: "2-qubit unitary circuit: H(q₀) followed by CNOT(q₀ → q₁) and measurement into classical bits c₀, c₁.",
+        q_hist_cap: "Statistical distribution over 1024 shots: |01⟩ and |10⟩ vanish (0%), confirming quantum entanglement.",
+        cryo1_t: "Dilution Refrigeration", cryo1_d: "Superconducting QPUs operate colder than interstellar space to suppress thermal excitations (kBT ≪ ℏω) and preserve T₁ and T₂.",
+        cryo2_t: "Hybrid Architecture", cryo2_d: "Classical host CPUs compile circuits (Qiskit) while FPGA control electronics deliver microwave pulses (~4–6 GHz) to the QPU.",
+        cryo3_t: "Full Technical Research", cryo3_d: "Read the complete bilingual paper on thermal stages, decoherence metrics, and classical vs. quantum comparison.",
+        docs_title: "Project Documentation & Resources", docs_sub: "Direct links to bilingual manuals, Google Apps Script source code, and the Qiskit simulation script."
+      }
+    };
+
+    let currentLang = "es";
+    let activePairIdx = 0;
+
+    function setLang(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      document.getElementById("btn-es").className = lang === "es"
+        ? "px-3 py-1 text-xs font-mono font-bold rounded-md transition bg-ink text-white"
+        : "px-3 py-1 text-xs font-mono font-bold rounded-md transition text-slate-600 hover:text-ink";
+      document.getElementById("btn-en").className = lang === "en"
+        ? "px-3 py-1 text-xs font-mono font-bold rounded-md transition bg-ink text-white"
+        : "px-3 py-1 text-xs font-mono font-bold rounded-md transition text-slate-600 hover:text-ink";
+
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (I18N[lang][key]) el.textContent = I18N[lang][key];
+      });
+
+      document.getElementById("active-track-badge").textContent = lang === "es" ? "ESPAÑOL (CC)" : "ENGLISH (CC)";
+      renderCapsules();
+      selectCapsule(activePairIdx);
+    }
+
+    function renderCapsules() {
+      const list = document.getElementById("capsule-list");
+      list.innerHTML = "";
+      VIDEOS.forEach((v, idx) => {
+        const data = v[currentLang];
+        const isActive = idx === activePairIdx;
+        const btn = document.createElement("button");
+        btn.onclick = () => selectCapsule(idx);
+        btn.className = `w-full text-left p-3.5 rounded-xl border border-borderSoft bg-ivory/60 hover:border-tealLab transition ${isActive ? "capsule-active" : ""}`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between font-mono text-[11px] mb-1">
+            <span class="font-bold ${isActive ? "text-tealLab" : "text-slate-500"}">PAR 0${v.pair} · ${v.owner.toUpperCase()}</span>
+            <span class="px-1.5 py-0.5 rounded bg-white border border-borderSoft text-[10px] text-slate-600">${currentLang.toUpperCase()} CC</span>
+          </div>
+          <div class="text-sm font-bold text-ink leading-snug">${data.title}</div>
+        `;
+        list.appendChild(btn);
+      });
+    }
+
+    function selectCapsule(idx) {
+      activePairIdx = idx;
+      const v = VIDEOS[idx];
+      const data = v[currentLang];
+      const container = document.getElementById("player-container");
+
+      document.getElementById("player-meta").textContent = `${currentLang === "es" ? "PAR" : "PAIR"} 0${v.pair} · ${v.owner.toUpperCase()} · ${currentLang.toUpperCase()} CC`;
+      document.getElementById("player-title").textContent = data.title;
+      document.getElementById("player-desc").textContent = data.desc;
+
+      if (data.youtubeId) {
+        container.innerHTML = `
+          <iframe class="w-full h-full" src="https://www.youtube.com/embed/${data.youtubeId}?cc_load_policy=1&rel=0"
+            title="${data.title}" frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+      } else {
+        const msg = currentLang === "es"
+          ? "Cápsula lista para incrustar (pega el YouTube ID en VIDEOS)"
+          : "Capsule ready for embed (paste YouTube ID in VIDEOS)";
+        container.innerHTML = `
+          <div class="w-full h-full flex flex-col items-center justify-center text-center p-8 bg-gradient-to-br from-ink to-slateInk">
+            <div class="w-14 h-14 rounded-2xl bg-tealLab/20 border border-tealLab/40 flex items-center justify-center text-emerald-300 text-2xl mb-4">▶</div>
+            <div class="font-mono text-xs text-orange-300 font-bold mb-1">PAR 0${v.pair} · ${currentLang.toUpperCase()} (CC)</div>
+            <div class="text-white font-bold text-lg max-w-md">${data.title}</div>
+            <p class="text-slate-400 text-xs font-mono mt-3">${msg}</p>
+          </div>`;
+      }
+      renderCapsules();
+    }
+
+    function openLightbox(src) {
+      document.getElementById("lightbox-img").src = src;
+      document.getElementById("lightbox").classList.remove("hidden");
+    }
+    function closeLightbox() {
+      document.getElementById("lightbox").classList.add("hidden");
+    }
+
+    // Inicializar en Español
+    setLang("es");
+  </script>
+</body>
+</html>
