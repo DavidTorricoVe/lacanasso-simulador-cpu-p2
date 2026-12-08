@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="description" content="Simulador CPU 8-Bits Von Neumann con 4 buses tri-estado (High-Z), caché Harvard L1/L2, memoria virtual paginada, Editor CRUD y Laboratorio Cuántico Qiskit — Equipo Lacanazzo | UCB San Pablo." />
   <title>Equipo Lacanazzo — Simulador CPU 8-Bits &amp; Laboratorio Cuántico | UCB San Pablo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F172A'/%3E%3Crect x='14' y='14' width='36' height='36' rx='8' fill='%230F766E' stroke='%232DD4BF' stroke-width='3'/%3E%3Ctext x='32' y='39' text-anchor='middle' fill='%23FFFFFF' font-family='monospace' font-size='20' font-weight='bold'%3ELZ%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -37,7 +40,7 @@
     .capsule-active {
       border-color: #0F766E !important;
       background-color: #F0FDFA !important;
-      box-shadow: 0 6px 18px rgba(15, 118, 110, 0.12);
+      box-shadow: 0 8px 22px rgba(15, 118, 110, 0.14);
     }
     .bar-fill { transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
     .signal-on {
@@ -51,6 +54,8 @@
       color: #64748B;
       border-color: #334155;
     }
+    .card-lift { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+    .card-lift:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08); }
   </style>
 </head>
 <body class="font-sans antialiased selection:bg-tealLab selection:text-white">
@@ -65,9 +70,16 @@
 
   <!-- NAVBAR -->
   <header class="sticky top-0 z-40 bg-ivory/95 backdrop-blur-md border-b border-borderSoft">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <a href="#top" class="flex items-center gap-3">
-        <img src="logo.jpg" alt="Equipo Lacanazzo" class="w-9 h-9 rounded-lg object-cover border border-ink/15 shadow-sm" />
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <a href="#top" class="flex items-center gap-3 group">
+        <div class="relative w-10 h-10 shrink-0">
+          <img src="logo.jpg" alt="Equipo Lacanazzo"
+               onerror="handleImgFallback(this, ['assets/logo.jpg'])"
+               class="w-10 h-10 rounded-xl object-cover border border-ink/15 shadow-sm group-hover:border-tealLab transition" />
+          <div class="hidden w-10 h-10 rounded-xl bg-ink text-emerald-300 font-mono font-extrabold text-sm flex items-center justify-center border border-tealLab/40 shadow-sm">
+            LZ
+          </div>
+        </div>
         <div>
           <span class="font-extrabold tracking-tight text-ink text-base block leading-none">EQUIPO LACANAZZO</span>
           <span class="font-mono text-[11px] text-tealLab font-semibold tracking-wider uppercase">CPU 8-BIT · QISKIT · OPEN PORTAL</span>
@@ -82,19 +94,36 @@
         <a href="#docs" class="hover:text-tealLab transition" data-i18n="nav_docs">Recursos</a>
       </nav>
 
-      <!-- BILINGUAL TOGGLE -->
+      <!-- BILINGUAL TOGGLE + MOBILE MENU -->
       <div class="flex items-center gap-2">
         <div class="inline-flex rounded-lg border border-borderSoft bg-white p-0.5 shadow-sm">
           <button id="btn-es" onclick="setLang('es')" class="px-3 py-1 text-xs font-mono font-bold rounded-md transition bg-ink text-white">ES</button>
           <button id="btn-en" onclick="setLang('en')" class="px-3 py-1 text-xs font-mono font-bold rounded-md transition text-slate-600 hover:text-ink">EN</button>
         </div>
+        <button onclick="toggleMobileNav()" aria-label="Menú de navegación"
+                class="lg:hidden p-2 rounded-lg border border-borderSoft bg-white text-ink hover:border-tealLab transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- MOBILE DRAWER -->
+    <div id="mobile-nav" class="hidden lg:hidden border-t border-borderSoft bg-white/95 backdrop-blur-md px-4 py-3">
+      <div class="flex flex-wrap gap-2 text-xs font-mono font-bold">
+        <a href="#architecture" onclick="toggleMobileNav(false)" class="px-3 py-2 rounded-lg bg-ivory text-ink hover:text-tealLab" data-i18n="nav_arch">Arquitectura</a>
+        <a href="#videos" onclick="toggleMobileNav(false)" class="px-3 py-2 rounded-lg bg-ivory text-ink hover:text-tealLab" data-i18n="nav_videos">16 Cápsulas</a>
+        <a href="#quantum" onclick="toggleMobileNav(false)" class="px-3 py-2 rounded-lg bg-ivory text-ink hover:text-tealLab" data-i18n="nav_quantum">Lab Cuántico</a>
+        <a href="#team" onclick="toggleMobileNav(false)" class="px-3 py-2 rounded-lg bg-ivory text-ink hover:text-tealLab" data-i18n="nav_team">Equipo</a>
+        <a href="#docs" onclick="toggleMobileNav(false)" class="px-3 py-2 rounded-lg bg-ivory text-ink hover:text-tealLab" data-i18n="nav_docs">Recursos</a>
       </div>
     </div>
   </header>
 
   <!-- HERO SECTION WITH LIVE 4-PHASE BUS & MICRO-WORD STEPPER -->
   <section id="top" class="relative overflow-hidden grid-bg border-b border-borderSoft">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-18">
       <div class="grid lg:grid-cols-12 gap-10 items-center">
         <div class="lg:col-span-6 space-y-6">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-borderSoft shadow-sm text-xs font-mono font-semibold text-tealLab">
@@ -110,6 +139,26 @@
           <p class="text-base text-slate-600 leading-relaxed" data-i18n="hero_desc">
             Plataforma educativa abierta desarrollada por el Equipo Lacanazzo: procesador Von Neumann de 8 bits en Google Apps Script con 4 buses tri-estado (High-Z), caché Harvard L1/L2, memoria virtual paginada, editor ensamblador CRUD y simulación del Estado de Bell |Φ⁺⟩ en Qiskit.
           </p>
+
+          <!-- KEY METRICS STRIP -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+            <div class="bg-white/90 border border-borderSoft rounded-xl px-3 py-2.5 shadow-sm">
+              <div class="font-mono text-base font-extrabold text-ink">8-Bit</div>
+              <div class="text-[11px] text-slate-500" data-i18n="kpi_cpu">Von Neumann</div>
+            </div>
+            <div class="bg-white/90 border border-borderSoft rounded-xl px-3 py-2.5 shadow-sm">
+              <div class="font-mono text-base font-extrabold text-tealLab">19 Bits</div>
+              <div class="text-[11px] text-slate-500" data-i18n="kpi_cw">Micro-palabra</div>
+            </div>
+            <div class="bg-white/90 border border-borderSoft rounded-xl px-3 py-2.5 shadow-sm">
+              <div class="font-mono text-base font-extrabold text-ink">16 / 16</div>
+              <div class="text-[11px] text-slate-500" data-i18n="kpi_vid">Cápsulas CC</div>
+            </div>
+            <div class="bg-white/90 border border-borderSoft rounded-xl px-3 py-2.5 shadow-sm">
+              <div class="font-mono text-base font-extrabold text-terracotta">15 mK</div>
+              <div class="text-[11px] text-slate-500" data-i18n="kpi_qpu">Qiskit &amp; QPU</div>
+            </div>
+          </div>
 
           <div class="flex flex-wrap gap-3 pt-1">
             <a href="https://docs.google.com/spreadsheets/d/1GSkjrYjDr-xYP_vY09SOu5YP6mDYAkPklD_ZkgIGQ4E/edit?usp=sharing" target="_blank" rel="noopener"
@@ -141,13 +190,9 @@
               </button>
             </div>
 
-            <!-- 4 PHASE TABS -->
             <div class="grid grid-cols-4 gap-1.5" id="cpu-phase-tabs"></div>
-
-            <!-- 4 BUSES LIVE STATUS -->
             <div class="space-y-2" id="cpu-bus-rows"></div>
 
-            <!-- ACTIVE MICRO-WORD SIGNALS -->
             <div class="pt-2 border-t border-slate-700/80">
               <div class="flex items-center justify-between text-[10px] text-slate-400 mb-2">
                 <span data-i18n="cw_label">MICRO-PALABRA DE CONTROL (SEÑALES ACTIVAS vs HIGH-Z)</span>
@@ -169,39 +214,39 @@
     </div>
 
     <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
-      <div class="bg-white p-6 rounded-2xl border border-borderSoft shadow-sm">
+      <div class="bg-white p-6 rounded-2xl border border-borderSoft shadow-sm card-lift">
         <div class="font-mono text-xs font-bold text-tealLab mb-2">01 // BUSES &amp; HIGH-Z</div>
         <h3 class="font-bold text-ink text-base mb-2" data-i18n="card1_t">Depuración Visual en Vivo</h3>
         <p class="text-sm text-slate-600 leading-relaxed" data-i18n="card1_d">Flujo Origen ➔ Destino en los 4 buses, micro-palabra de 19 señales y aislamiento estricto [High-Z] evitando colisiones eléctricas.</p>
       </div>
-      <div class="bg-white p-6 rounded-2xl border border-borderSoft shadow-sm">
+      <div class="bg-white p-6 rounded-2xl border border-borderSoft shadow-sm card-lift">
         <div class="font-mono text-xs font-bold text-tealLab mb-2">02 // IDE &amp; CRUD</div>
         <h3 class="font-bold text-ink text-base mb-2" data-i18n="card2_t">Editor Ensamblador Persistente</h3>
         <p class="text-sm text-slate-600 leading-relaxed" data-i18n="card2_d">Ensamblador de 2 pasadas con catálogo CRUD completo en Catalogo_Programas (Crear, Editar, Borrar con confirmación YES/NO y Ejecutar).</p>
       </div>
-      <div class="bg-white p-6 rounded-2xl border border-borderSoft shadow-sm">
+      <div class="bg-white p-6 rounded-2xl border border-borderSoft shadow-sm card-lift">
         <div class="font-mono text-xs font-bold text-tealLab mb-2">03 // CACHÉ &amp; MMU</div>
         <h3 class="font-bold text-ink text-base mb-2" data-i18n="card3_t">Jerarquía y Memoria Virtual</h3>
         <p class="text-sm text-slate-600 leading-relaxed" data-i18n="card3_d">Caché Harvard L1I (8B) / L1D (8B), L2 Unificada (32B), 256B RAM física, 512B Swap virtual, Page Faults con Write-Back y Modo Turbo.</p>
       </div>
-      <div class="bg-white p-6 rounded-2xl border border-borderSoft shadow-sm">
+      <div class="bg-white p-6 rounded-2xl border border-borderSoft shadow-sm card-lift">
         <div class="font-mono text-xs font-bold text-terracotta mb-2">04 // QISKIT &amp; CRIOGENIA</div>
         <h3 class="font-bold text-ink text-base mb-2" data-i18n="card4_t">Entrelazamiento Cuántico</h3>
         <p class="text-sm text-slate-600 leading-relaxed" data-i18n="card4_d">Simulación del Estado de Bell |Φ⁺⟩ en Qiskit AerSimulator (1024 shots) contrastada con arquitectura Von Neumann y refrigeración a 15 mK.</p>
       </div>
     </div>
 
-    <!-- INTERACTIVE TECHNICAL SPECS EXPLORER (MEMORY MAP / ISA / PERIPHERALS) -->
+    <!-- INTERACTIVE TECHNICAL SPECS EXPLORER -->
     <div class="bg-white rounded-2xl border border-borderSoft shadow-sm overflow-hidden">
       <div class="border-b border-borderSoft bg-ivory/70 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
         <span class="font-mono text-xs font-bold text-ink uppercase tracking-wider" data-i18n="spec_bar_title">ESPECIFICACIÓN TÉCNICA INTERACTIVA</span>
-        <div class="inline-flex gap-1.5" id="spec-tabs"></div>
+        <div class="inline-flex flex-wrap gap-1.5" id="spec-tabs"></div>
       </div>
       <div class="p-6" id="spec-content"></div>
     </div>
   </section>
 
-  <!-- VIDEO THEATER SECTION (8 OFFICIAL RUBRIC PAIRS × THEORY & PRACTICE = 16 VIDEOS) -->
+  <!-- VIDEO THEATER SECTION (8 PAIRS × THEORY & PRACTICE = 16 VIDEOS) -->
   <section id="videos" class="py-16 bg-white border-y border-borderSoft">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
@@ -212,38 +257,54 @@
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           <div class="inline-flex items-center gap-2 text-xs font-mono bg-ivory border border-borderSoft px-3 py-2 rounded-lg">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
             <span class="text-slate-500" data-i18n="vid_lang_label">Subtítulos CC:</span>
             <span id="active-track-badge" class="font-bold text-tealLab">ESPAÑOL (CC)</span>
           </div>
           <a href="https://youtube.com/playlist?list=PLPkbobnyJ0U0&si=nutW8Xklcb0vhmim" target="_blank" rel="noopener"
-             class="inline-flex items-center gap-1.5 text-xs font-mono font-bold bg-ink text-white hover:bg-slate-800 px-3.5 py-2 rounded-lg transition">
-            <span>Playlist YT ↗</span>
+             class="inline-flex items-center gap-1.5 text-xs font-mono font-bold bg-ink text-white hover:bg-slate-800 px-3.5 py-2 rounded-lg transition shadow-sm">
+            <span data-i18n="btn_playlist">Playlist YT (16) ↗</span>
           </a>
         </div>
       </div>
 
-      <!-- 8 PAIR TABS (2 CLEAN ROWS OF 4, ZERO SCROLLBAR) -->
+      <!-- LOCAL FILE:// NOTICE (ONLY VISIBLE IF OPENED LOCALLY WITHOUT HTTP SERVER) -->
+      <div id="local-embed-notice" class="hidden mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+        <span data-i18n="local_notice">Estás abriendo el archivo en local (file://). YouTube puede mostrar Error 153 sin servidor HTTP; en GitHub Pages o Live Server reproduce directo, o usa el botón "Ver en YouTube ↗".</span>
+      </div>
+
+      <!-- 8 PAIR TABS -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-7" id="module-tabs"></div>
 
-      <!-- THEATER PLAYER + 2 CLEAN CARDS (THEORY & PRACTICE FOR ACTIVE PAIR) -->
+      <!-- THEATER PLAYER + 2 CARDS (THEORY & PRACTICE FOR ACTIVE PAIR) -->
       <div class="grid lg:grid-cols-12 gap-6 items-start">
         <div class="lg:col-span-8">
           <div class="rounded-2xl overflow-hidden bg-ink border border-slate-800 shadow-lg aspect-video relative" id="player-container"></div>
           <div class="mt-4 bg-ivory rounded-xl p-5 border border-borderSoft">
-            <div class="flex flex-wrap items-center gap-2 mb-1.5">
-              <span id="player-type-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold"></span>
-              <span class="font-mono text-xs font-bold text-slate-500" id="player-meta"></span>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="player-type-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold"></span>
+                <span class="font-mono text-xs font-bold text-slate-500" id="player-meta"></span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="stepVideo(-1)" class="px-2.5 py-1 rounded-lg bg-white border border-borderSoft hover:border-tealLab text-ink font-mono text-[11px] font-bold transition" data-i18n="btn_prev_vid">← Ant.</button>
+                <button onclick="stepVideo(1)" class="px-2.5 py-1 rounded-lg bg-white border border-borderSoft hover:border-tealLab text-ink font-mono text-[11px] font-bold transition" data-i18n="btn_next_vid">Sig. →</button>
+                <a id="player-yt-link" href="#" target="_blank" rel="noopener"
+                   class="px-3 py-1 rounded-lg bg-terracotta hover:bg-orange-700 text-white font-mono text-[11px] font-bold transition" data-i18n="btn_open_yt">
+                  Ver en YouTube ↗
+                </a>
+              </div>
             </div>
             <h3 class="text-lg font-bold text-ink" id="player-title"></h3>
             <p class="text-sm text-slate-600 mt-1 leading-relaxed" id="player-desc"></p>
           </div>
         </div>
 
-        <!-- RIGHT COLUMN: THEORY & PRACTICE CARDS OF SELECTED PAIR -->
+        <!-- RIGHT COLUMN: THEORY & PRACTICE CARDS -->
         <div class="lg:col-span-4 space-y-4">
           <div class="flex items-center justify-between px-1">
             <span class="text-xs font-mono font-bold uppercase tracking-wider text-slate-400" id="module-side-heading"></span>
-            <span class="text-[11px] font-mono font-bold text-tealLab" id="video-counter-badge">2 / 16</span>
+            <span class="text-[11px] font-mono font-bold text-tealLab" id="video-counter-badge">VIDEO 1 / 16</span>
           </div>
           <div id="capsule-pair-cards" class="space-y-3.5"></div>
         </div>
@@ -264,16 +325,14 @@
     <!-- INTERACTIVE SIMULATOR CARD -->
     <div class="bg-white rounded-2xl border border-borderSoft shadow-sm p-6 sm:p-8 mb-8">
       <div class="grid lg:grid-cols-12 gap-8 items-center">
-        <!-- LEFT: LIVE CIRCUIT + CONTROLS -->
         <div class="lg:col-span-6 space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="font-mono text-xs font-bold uppercase tracking-wider text-tealLab" data-i18n="qlab_ctrl">1. CIRCUITO CUÁNTICO INTERACTIVO</span>
             <span id="q-state-eq" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-ivory border border-borderSoft text-ink">|Φ⁺⟩ = (|00⟩ + |11⟩) / √2</span>
           </div>
 
-          <!-- MINI LIVE CIRCUIT SVG -->
           <div class="bg-ivory rounded-xl border border-borderSoft p-4 font-mono text-xs">
-            <svg viewBox="0 0 420 110" class="w-full h-auto" aria-label="Circuito interactivo">
+            <svg viewBox="0 0 420 110" class="w-full h-auto" aria-label="Circuito cuántico interactivo">
               <text x="12" y="34" fill="#0F172A" font-weight="700" font-size="13">q₀ |0⟩</text>
               <line x1="64" y1="30" x2="360" y2="30" stroke="#1E293B" stroke-width="2" />
               <text x="12" y="84" fill="#0F172A" font-weight="700" font-size="13">q₁ |0⟩</text>
@@ -347,7 +406,6 @@
           </div>
         </div>
 
-        <!-- RIGHT: LIVE HISTOGRAM -->
         <div class="lg:col-span-6 bg-ivory rounded-2xl border border-borderSoft p-5">
           <div class="flex items-center justify-between mb-4">
             <span class="font-mono text-xs font-bold text-ink" id="live-hist-title">Distribución en Vivo (1024 shots)</span>
@@ -389,28 +447,38 @@
       </div>
     </div>
 
-    <!-- OFFICIAL QISKIT EVIDENCE (PNGS WITH ZOOM) -->
+    <!-- OFFICIAL QISKIT EVIDENCE (PNGS WITH SMART FALLBACK & ZOOM) -->
     <div class="grid lg:grid-cols-2 gap-6">
-      <div class="bg-white rounded-2xl border border-borderSoft p-5 shadow-sm flex flex-col">
+      <div class="bg-white rounded-2xl border border-borderSoft p-5 shadow-sm flex flex-col card-lift">
         <div class="flex items-center justify-between mb-3">
           <span class="font-mono text-xs font-bold text-tealLab">quantum/bell_circuit.png</span>
           <span class="text-xs text-slate-400" data-i18n="q_zoom">Clic para ampliar</span>
         </div>
-        <div class="bg-ivory rounded-xl p-3 border border-borderSoft flex-1 flex items-center justify-center cursor-zoom-in" onclick="openLightbox('assets/bell_circuit.png')">
-          <img src="assets/bell_circuit.png" alt="Circuito Cuántico Estado de Bell" class="max-h-72 w-auto object-contain rounded" />
+        <div class="bg-ivory rounded-xl p-3 border border-borderSoft flex-1 flex items-center justify-center cursor-zoom-in min-h-[220px]" onclick="openImgFromBox(this, 'quantum/bell_circuit.png')">
+          <img src="assets/bell_circuit.png" alt="Circuito Cuántico Estado de Bell"
+               onerror="handleImgFallback(this, ['../quantum/bell_circuit.png', 'bell_circuit.png'])"
+               class="max-h-72 w-auto object-contain rounded" />
+          <div class="hidden text-center font-mono text-xs text-slate-400 p-6">
+            [Verificar ruta: docs/assets/bell_circuit.png]
+          </div>
         </div>
         <p class="text-xs text-slate-600 mt-3 leading-relaxed" data-i18n="q_circuit_cap">
           Evidencia oficial generada en Python/Qiskit: circuito unitario H(q₀) + CNOT(q₀ → q₁) y medición.
         </p>
       </div>
 
-      <div class="bg-white rounded-2xl border border-borderSoft p-5 shadow-sm flex flex-col">
+      <div class="bg-white rounded-2xl border border-borderSoft p-5 shadow-sm flex flex-col card-lift">
         <div class="flex items-center justify-between mb-3">
           <span class="font-mono text-xs font-bold text-terracotta">quantum/bell_histogram.png</span>
           <span class="text-xs text-slate-400" data-i18n="q_zoom">Clic para ampliar</span>
         </div>
-        <div class="bg-ivory rounded-xl p-3 border border-borderSoft flex-1 flex items-center justify-center cursor-zoom-in" onclick="openLightbox('assets/bell_histogram.png')">
-          <img src="assets/bell_histogram.png" alt="Histograma de Mediciones Estado de Bell" class="max-h-72 w-auto object-contain rounded" />
+        <div class="bg-ivory rounded-xl p-3 border border-borderSoft flex-1 flex items-center justify-center cursor-zoom-in min-h-[220px]" onclick="openImgFromBox(this, 'quantum/bell_histogram.png')">
+          <img src="assets/bell_histogram.png" alt="Histograma de Mediciones Estado de Bell"
+               onerror="handleImgFallback(this, ['../quantum/bell_histogram.png', 'bell_histogram.png'])"
+               class="max-h-72 w-auto object-contain rounded" />
+          <div class="hidden text-center font-mono text-xs text-slate-400 p-6">
+            [Verificar ruta: docs/assets/bell_histogram.png]
+          </div>
         </div>
         <p class="text-xs text-slate-600 mt-3 leading-relaxed" data-i18n="q_hist_cap">
           Resultado real en AerSimulator (1024 shots): 48.7% |00⟩ y 51.3% |11⟩, con 0.0% en |01⟩ y |10⟩.
@@ -419,7 +487,7 @@
     </div>
 
     <!-- INTERACTIVE CRYOGENIC DILUTION REFRIGERATOR EXPLORER -->
-    <div class="mt-8 bg-ink text-white rounded-2xl p-6 sm:p-8 border border-slate-800">
+    <div class="mt-8 bg-ink text-white rounded-2xl p-6 sm:p-8 border border-slate-800 shadow-lg">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div>
           <div class="font-mono text-xs text-orange-300 font-bold uppercase tracking-wider" data-i18n="cryo_explorer_kicker">EXPLORADOR CRIOGÉNICO INTERACTIVO (TAREA #40)</div>
@@ -448,7 +516,7 @@
     </div>
   </section>
 
-  <!-- TEAM SECTION (REQUIRED BY RUBRIC G1) -->
+  <!-- TEAM SECTION -->
   <section id="team" class="py-16 bg-white border-t border-borderSoft">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="mb-10">
@@ -458,12 +526,13 @@
 
       <div class="grid md:grid-cols-2 gap-6">
         <!-- MEMBER 1: DAVID -->
-        <div class="bg-ivory rounded-2xl border border-borderSoft p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
-          <div class="shrink-0">
+        <div class="bg-ivory rounded-2xl border border-borderSoft p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5 card-lift">
+          <div class="shrink-0 relative">
             <img src="assets/david.jpg" alt="David Rodrigo Torrico Vera"
-                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
-                 class="w-20 h-20 rounded-2xl object-cover border-2 border-tealLab/30 shadow-sm" />
-            <div class="hidden w-20 h-20 rounded-2xl bg-ink text-emerald-300 font-mono font-extrabold text-2xl flex items-center justify-center border-2 border-tealLab/40 shadow-sm">
+                 onerror="handleImgFallback(this, ['david.jpg', 'assets/david.jpeg', 'assets/david.png'])"
+                 onclick="openLightbox(this.src, 'David Rodrigo Torrico Vera — Equipo Lacanazzo')"
+                 class="w-24 h-24 rounded-2xl object-cover object-top ring-2 ring-tealLab/40 ring-offset-2 ring-offset-ivory shadow-md cursor-zoom-in" />
+            <div class="hidden w-24 h-24 rounded-2xl bg-ink text-emerald-300 font-mono font-extrabold text-2xl flex items-center justify-center ring-2 ring-tealLab/40 ring-offset-2 ring-offset-ivory shadow-md">
               DT
             </div>
           </div>
@@ -473,20 +542,21 @@
             <p class="text-xs text-slate-600 leading-relaxed" data-i18n="david_bio">
               Estudiante de Ingeniería de Software (UCB San Pablo) e Ingeniero Comercial. Responsable de la microarquitectura de 4 buses tri-estado, IDE ensamblador CRUD persistente, periféricos I/O, investigación criogénica y portal bilingüe.
             </p>
-            <div class="pt-1 flex gap-3 font-mono text-xs">
+            <div class="pt-1 flex flex-wrap gap-3 font-mono text-xs">
               <a href="https://github.com/DavidTorricoVe" target="_blank" rel="noopener" class="text-tealLab font-bold hover:underline">@DavidTorricoVe ↗</a>
-              <span class="text-slate-400">· Pares 1, 2, 5, 6</span>
+              <span class="text-slate-400" data-i18n="david_pairs">· Pares 1, 2, 5, 6</span>
             </div>
           </div>
         </div>
 
         <!-- MEMBER 2: JORGE -->
-        <div class="bg-ivory rounded-2xl border border-borderSoft p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
-          <div class="shrink-0">
+        <div class="bg-ivory rounded-2xl border border-borderSoft p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5 card-lift">
+          <div class="shrink-0 relative">
             <img src="assets/jorge.jpg" alt="Jorge Aguirre — Equipo Lacanazzo"
-                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
-                 class="w-20 h-20 rounded-2xl object-cover border-2 border-terracotta/30 shadow-sm" />
-            <div class="hidden w-20 h-20 rounded-2xl bg-ink text-orange-300 font-mono font-extrabold text-2xl flex items-center justify-center border-2 border-terracotta/40 shadow-sm">
+                 onerror="handleImgFallback(this, ['jorge.jpg', 'assets/jorge.jpeg', 'assets/jorge.png'])"
+                 onclick="openLightbox(this.src, 'Jorge Aguirre — Equipo Lacanazzo')"
+                 class="w-24 h-24 rounded-2xl object-cover object-top ring-2 ring-terracotta/40 ring-offset-2 ring-offset-ivory shadow-md cursor-zoom-in" />
+            <div class="hidden w-24 h-24 rounded-2xl bg-ink text-orange-300 font-mono font-extrabold text-2xl flex items-center justify-center ring-2 ring-terracotta/40 ring-offset-2 ring-offset-ivory shadow-md">
               JA
             </div>
           </div>
@@ -496,9 +566,9 @@
             <p class="text-xs text-slate-600 leading-relaxed" data-i18n="jorge_bio">
               Estudiante de Ingeniería de Software (UCB San Pablo). Responsable de la jerarquía de caché Harvard L1/L2, MMU paginada con Swap, auditoría de límites y estabilidad GAS, y simulación cuántica en Python con Qiskit AerSimulator.
             </p>
-            <div class="pt-1 flex gap-3 font-mono text-xs">
+            <div class="pt-1 flex flex-wrap gap-3 font-mono text-xs">
               <a href="https://github.com/jorgeagch" target="_blank" rel="noopener" class="text-terracotta font-bold hover:underline">@jorgeagch ↗</a>
-              <span class="text-slate-400">· Pares 3, 4, 7, 8</span>
+              <span class="text-slate-400" data-i18n="jorge_pairs">· Pares 3, 4, 7, 8</span>
             </div>
           </div>
         </div>
@@ -506,7 +576,7 @@
     </div>
   </section>
 
-  <!-- VERIFIED RESOURCES HUB (ZERO 404 LINKS) -->
+  <!-- VERIFIED RESOURCES HUB -->
   <section id="docs" class="py-14 bg-ivory border-t border-borderSoft">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="mb-6">
@@ -515,7 +585,7 @@
       </div>
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         <a href="https://docs.google.com/spreadsheets/d/1GSkjrYjDr-xYP_vY09SOu5YP6mDYAkPklD_ZkgIGQ4E/edit?usp=sharing" target="_blank" rel="noopener"
-           class="p-4 rounded-xl bg-white border border-borderSoft hover:border-tealLab transition flex items-center justify-between">
+           class="p-4 rounded-xl bg-white border border-borderSoft hover:border-tealLab transition flex items-center justify-between card-lift">
           <div>
             <div class="font-mono text-[11px] font-bold text-tealLab">GOOGLE SHEETS + GAS</div>
             <div class="text-sm font-bold text-ink mt-0.5" data-i18n="res_sim">Simulador CPU 8-Bits + Editor CRUD</div>
@@ -523,17 +593,17 @@
           <span class="text-tealLab font-bold">↗</span>
         </a>
 
-        <a href="https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2/blob/develop/docs/README.md" target="_blank" rel="noopener"
-           class="p-4 rounded-xl bg-white border border-borderSoft hover:border-tealLab transition flex items-center justify-between">
+        <a href="https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2/blob/main/docs/README.md" target="_blank" rel="noopener"
+           class="p-4 rounded-xl bg-white border border-borderSoft hover:border-tealLab transition flex items-center justify-between card-lift">
           <div>
-            <div class="font-mono text-[11px] font-bold text-tealLab">DOCUMENTACIÓN ES</div>
-            <div class="text-sm font-bold text-ink mt-0.5">Manual Técnico (README.md)</div>
+            <div class="font-mono text-[11px] font-bold text-tealLab" data-i18n="res_doc_es_lbl">DOCUMENTACIÓN ES</div>
+            <div class="text-sm font-bold text-ink mt-0.5" data-i18n="res_doc_es">Manual Técnico (README.md)</div>
           </div>
           <span class="text-tealLab font-bold">↗</span>
         </a>
 
-        <a href="https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2/blob/develop/docs/README_EN.md" target="_blank" rel="noopener"
-           class="p-4 rounded-xl bg-white border border-borderSoft hover:border-tealLab transition flex items-center justify-between">
+        <a href="https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2/blob/main/docs/README_EN.md" target="_blank" rel="noopener"
+           class="p-4 rounded-xl bg-white border border-borderSoft hover:border-tealLab transition flex items-center justify-between card-lift">
           <div>
             <div class="font-mono text-[11px] font-bold text-terracotta">DOCUMENTATION EN</div>
             <div class="text-sm font-bold text-ink mt-0.5">Technical Manual (README_EN.md)</div>
@@ -542,16 +612,16 @@
         </a>
 
         <a href="./Defensa%20Oral%20Simulador%20CPU%208%20Bits%20-%20Equipo%20Lacanasso.pptx" download
-           class="p-4 rounded-xl bg-white border border-borderSoft hover:border-tealLab transition flex items-center justify-between">
+           class="p-4 rounded-xl bg-white border border-borderSoft hover:border-tealLab transition flex items-center justify-between card-lift">
           <div>
-            <div class="font-mono text-[11px] font-bold text-ink">PRESENTACIÓN (.PPTX)</div>
+            <div class="font-mono text-[11px] font-bold text-ink" data-i18n="res_pptx_lbl">PRESENTACIÓN (.PPTX)</div>
             <div class="text-sm font-bold text-ink mt-0.5" data-i18n="res_slides">Diapositivas Defensa Oral</div>
           </div>
           <span class="text-ink font-bold">↓</span>
         </a>
 
         <a href="https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2/projects" target="_blank" rel="noopener"
-           class="p-4 rounded-xl bg-white border border-borderSoft hover:border-tealLab transition flex items-center justify-between">
+           class="p-4 rounded-xl bg-white border border-borderSoft hover:border-tealLab transition flex items-center justify-between card-lift">
           <div>
             <div class="font-mono text-[11px] font-bold text-tealLab">GITHUB PROJECTS</div>
             <div class="text-sm font-bold text-ink mt-0.5" data-i18n="res_kanban">Tablero Kanban &amp; Milestone Final Exam</div>
@@ -560,7 +630,7 @@
         </a>
 
         <button onclick="openDocModal('qiskit')"
-                class="p-4 rounded-xl bg-white border border-borderSoft hover:border-terracotta transition flex items-center justify-between text-left">
+                class="p-4 rounded-xl bg-white border border-borderSoft hover:border-terracotta transition flex items-center justify-between text-left card-lift">
           <div>
             <div class="font-mono text-[11px] font-bold text-terracotta">PYTHON + QISKIT</div>
             <div class="text-sm font-bold text-ink mt-0.5">bell_state_simulator.py</div>
@@ -582,12 +652,13 @@
   </footer>
 
   <!-- LIGHTBOX MODAL (IMAGES) -->
-  <div id="lightbox" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden bg-ink/85 backdrop-blur-sm flex items-center justify-center p-4 cursor-zoom-out">
-    <img id="lightbox-img" src="" alt="Vista ampliada" class="max-w-full max-h-[90vh] rounded-xl shadow-2xl bg-ivory p-2" />
+  <div id="lightbox" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden bg-ink/90 backdrop-blur-sm flex flex-col items-center justify-center p-4 cursor-zoom-out gap-3">
+    <img id="lightbox-img" src="" alt="Vista ampliada" class="max-w-full max-h-[84vh] rounded-xl shadow-2xl bg-ivory p-2" />
+    <div id="lightbox-cap" class="font-mono text-xs text-slate-300 bg-slateInk/90 px-3 py-1.5 rounded-lg border border-slate-700"></div>
   </div>
 
-  <!-- DOCUMENT & CODE MODAL (ZERO 404 VIEWER) -->
-  <div id="doc-modal" class="fixed inset-0 z-50 hidden bg-ink/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <!-- DOCUMENT & CODE MODAL -->
+  <div id="doc-modal" onclick="if(event.target===this) closeDocModal()" class="fixed inset-0 z-50 hidden bg-ink/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-borderSoft overflow-hidden">
       <div class="px-6 py-4 bg-ink text-white flex items-center justify-between">
         <div>
@@ -601,59 +672,82 @@
   </div>
 
   <script>
+    // =========================================================================
+    // 0. SMART IMAGE FALLBACK HELPER
+    // =========================================================================
+    function handleImgFallback(img, candidates) {
+      const idx = parseInt(img.dataset.fbIdx || "0", 10);
+      if (idx < candidates.length) {
+        img.dataset.fbIdx = String(idx + 1);
+        img.src = candidates[idx];
+      } else {
+        img.onerror = null;
+        img.style.display = "none";
+        if (img.nextElementSibling) img.nextElementSibling.classList.remove("hidden");
+      }
+    }
+
+    function toggleMobileNav(force) {
+      const el = document.getElementById("mobile-nav");
+      if (typeof force === "boolean") el.classList.toggle("hidden", !force);
+      else el.classList.toggle("hidden");
+    }
+
+    // =========================================================================
+    // 1. LIVE 4-PHASE CPU BUS INSPECTOR DATA (BILINGUAL)
+    // =========================================================================
     const CPU_PHASES = [
       {
-        code: "T1 · FETCH",
-        es: "FETCH", en: "FETCH",
+        code: "T1 · FETCH", es: "FETCH", en: "FETCH",
         buses: [
-          { name: "ADDRESS", active: true, val: "PC ➔ MAR [0x00]" },
-          { name: "DATA", active: true, val: "RAM[00h] ➔ MDR ➔ IR [ADD AX, BX]" },
-          { name: "INTERNAL", active: false, val: "[High-Z]" },
-          { name: "CONTROL", active: true, val: "En_PC + Ld_MAR + Mem_R + Ld_MDR + Ld_IR" }
+          { name: "ADDRESS", active: true, es: "PC ➔ MAR [0x00]", en: "PC ➔ MAR [0x00]" },
+          { name: "DATA", active: true, es: "RAM[00h] ➔ MDR ➔ IR [ADD AX, BX]", en: "RAM[00h] ➔ MDR ➔ IR [ADD AX, BX]" },
+          { name: "INTERNAL", active: false, es: "[High-Z]", en: "[High-Z]" },
+          { name: "CONTROL", active: true, es: "En_PC + Ld_MAR + Mem_R + Ld_MDR + Ld_IR", en: "En_PC + Ld_MAR + Mem_R + Ld_MDR + Ld_IR" }
         ],
         signals: ["En_PC", "Ld_MAR", "Mem_R", "Ld_MDR", "Ld_IR"]
       },
       {
-        code: "T2 · DECODE",
-        es: "DECODE", en: "DECODE",
+        code: "T2 · DECODE", es: "DECODE", en: "DECODE",
         buses: [
-          { name: "ADDRESS", active: false, val: "[High-Z]" },
-          { name: "DATA", active: false, val: "[High-Z]" },
-          { name: "INTERNAL", active: true, val: "IR(Opcode 0x02) ➔ Unidad de Control" },
-          { name: "CONTROL", active: true, val: "En_IR + Decode_CU + Inc_PC" }
+          { name: "ADDRESS", active: false, es: "[High-Z]", en: "[High-Z]" },
+          { name: "DATA", active: false, es: "[High-Z]", en: "[High-Z]" },
+          { name: "INTERNAL", active: true, es: "IR(Opcode 0x02) ➔ Unidad de Control", en: "IR(Opcode 0x02) ➔ Control Unit" },
+          { name: "CONTROL", active: true, es: "En_IR + Decode_CU + Inc_PC", en: "En_IR + Decode_CU + Inc_PC" }
         ],
         signals: ["En_IR", "Inc_PC"]
       },
       {
-        code: "T3 · EXECUTE",
-        es: "EXECUTE", en: "EXECUTE",
+        code: "T3 · EXECUTE", es: "EXECUTE", en: "EXECUTE",
         buses: [
-          { name: "ADDRESS", active: false, val: "[High-Z]" },
-          { name: "DATA", active: false, val: "[High-Z]" },
-          { name: "INTERNAL", active: true, val: "AX(05h) + BX(03h) ➔ ALU [08h]" },
-          { name: "CONTROL", active: true, val: "En_AX + En_BX + En_ALU + Update_FLAGS" }
+          { name: "ADDRESS", active: false, es: "[High-Z]", en: "[High-Z]" },
+          { name: "DATA", active: false, es: "[High-Z]", en: "[High-Z]" },
+          { name: "INTERNAL", active: true, es: "AX(05h) + BX(03h) ➔ ALU [08h]", en: "AX(05h) + BX(03h) ➔ ALU [08h]" },
+          { name: "CONTROL", active: true, es: "En_AX + En_BX + En_ALU + Update_FLAGS", en: "En_AX + En_BX + En_ALU + Update_FLAGS" }
         ],
         signals: ["En_AX", "En_BX", "En_ALU"]
       },
       {
-        code: "T4 · STORE",
-        es: "STORE", en: "STORE",
+        code: "T4 · STORE", es: "STORE", en: "STORE",
         buses: [
-          { name: "ADDRESS", active: false, val: "[High-Z]" },
-          { name: "DATA", active: false, val: "[High-Z]" },
-          { name: "INTERNAL", active: true, val: "ALU(08h) ➔ AX [ZF=0, CF=0, SF=0]" },
-          { name: "CONTROL", active: true, val: "En_ALU + Ld_AX (Resto en High-Z)" }
+          { name: "ADDRESS", active: false, es: "[High-Z]", en: "[High-Z]" },
+          { name: "DATA", active: false, es: "[High-Z]", en: "[High-Z]" },
+          { name: "INTERNAL", active: true, es: "ALU(08h) ➔ AX [ZF=0, CF=0, SF=0]", en: "ALU(08h) ➔ AX [ZF=0, CF=0, SF=0]" },
+          { name: "CONTROL", active: true, es: "En_ALU + Ld_AX (Resto en High-Z)", en: "En_ALU + Ld_AX (Rest in High-Z)" }
         ],
         signals: ["En_ALU", "Ld_AX"]
       }
     ];
     const ALL_SIGNALS = ["En_PC", "Ld_MAR", "Mem_R", "Mem_W", "Ld_MDR", "Ld_IR", "En_IR", "Inc_PC", "En_AX", "Ld_AX", "En_BX", "En_ALU", "En_KBD", "Ld_LCD"];
 
+    // =========================================================================
+    // 2. INTERACTIVE TECHNICAL SPECS TABS (100% BILINGUAL)
+    // =========================================================================
     const SPEC_TABS = [
       {
         id: "mem",
         es: "Mapa de Memoria (512B / 256B)", en: "Memory Map (512B / 256B)",
-        render: () => `
+        render: (lang) => lang === "es" ? `
           <div class="grid md:grid-cols-3 gap-4 text-xs">
             <div class="bg-ivory p-4 rounded-xl border border-borderSoft">
               <div class="font-mono font-bold text-tealLab mb-1">CACHÉ HARVARD + L2</div>
@@ -669,7 +763,7 @@
                 <li><strong>256 Bytes:</strong> 8 Marcos de 32 Bytes</li>
                 <li><strong>00h–EFh:</strong> Código y datos de usuario</li>
                 <li><strong>F0h–F7h:</strong> Cola FIFO Teclado (8B)</li>
-                <li><strong>F8h–FFh:</strong> Buffer VRAM LCD 8x1 (8B)</li>
+                <li><strong>F8h–FFh:</strong> Buffer VRAM LCD 8×1 (8B)</li>
               </ul>
             </div>
             <div class="bg-ivory p-4 rounded-xl border border-borderSoft">
@@ -680,19 +774,52 @@
                 <li><strong>Page Fault:</strong> Reemplazo FIFO/LRU + Write-Back</li>
               </ul>
             </div>
+          </div>` : `
+          <div class="grid md:grid-cols-3 gap-4 text-xs">
+            <div class="bg-ivory p-4 rounded-xl border border-borderSoft">
+              <div class="font-mono font-bold text-tealLab mb-1">HARVARD CACHE + L2</div>
+              <ul class="space-y-1.5 text-slate-600 mt-2">
+                <li><strong>L1I:</strong> 8 Bytes (1 instruction line)</li>
+                <li><strong>L1D:</strong> 8 Bytes (1 data line)</li>
+                <li><strong>L2:</strong> 32 Bytes unified (4 lines)</li>
+              </ul>
+            </div>
+            <div class="bg-ivory p-4 rounded-xl border border-borderSoft">
+              <div class="font-mono font-bold text-ink mb-1">PHYSICAL RAM (00h – FFh)</div>
+              <ul class="space-y-1.5 text-slate-600 mt-2">
+                <li><strong>256 Bytes:</strong> 8 Frames × 32 Bytes</li>
+                <li><strong>00h–EFh:</strong> User code &amp; data</li>
+                <li><strong>F0h–F7h:</strong> FIFO Keyboard Ring Buffer (8B)</li>
+                <li><strong>F8h–FFh:</strong> 8×1 LCD VRAM Buffer (8B)</li>
+              </ul>
+            </div>
+            <div class="bg-ivory p-4 rounded-xl border border-borderSoft">
+              <div class="font-mono font-bold text-terracotta mb-1">VIRTUAL MEMORY (000h – 1FFh)</div>
+              <ul class="space-y-1.5 text-slate-600 mt-2">
+                <li><strong>512 Bytes:</strong> 16 Pages × 32 Bytes</li>
+                <li><strong>MMU:</strong> 16-entry Frame Table (P, PFN, Dirty, Ref)</li>
+                <li><strong>Page Fault:</strong> FIFO/LRU eviction + Dirty Write-Back</li>
+              </ul>
+            </div>
           </div>`
       },
       {
         id: "isa",
         es: "Repertorio ISA (13 Instrucciones)", en: "ISA Repertoire (13 Instructions)",
-        render: () => `
-          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5 font-mono text-xs">
-            ${[
-              ["MOV", "Transferencia"], ["ADD", "Suma ALU"], ["SUB", "Resta ALU"], ["INC", "Incremento"],
-              ["DEC", "Decremento"], ["CMP", "Comparación"], ["JMP", "Salto Incond."], ["JZ", "Salto ZF=1"],
-              ["JNZ", "Salto ZF=0"], ["IN", "Leer Teclado"], ["OUT", "Escribir LCD"], ["NOP", "Sin Operación"], ["HLT", "Detener CPU"]
-            ].map(([op, d]) => `<div class="bg-ivory p-2.5 rounded-lg border border-borderSoft"><span class="font-bold text-tealLab">${op}</span><span class="block text-[10px] text-slate-500 font-sans mt-0.5">${d}</span></div>`).join("")}
-          </div>`
+        render: (lang) => {
+          const ops = lang === "es" ? [
+            ["MOV", "Transferencia"], ["ADD", "Suma ALU"], ["SUB", "Resta ALU"], ["INC", "Incremento"],
+            ["DEC", "Decremento"], ["CMP", "Comparación"], ["JMP", "Salto Incond."], ["JZ", "Salto ZF=1"],
+            ["JNZ", "Salto ZF=0"], ["IN", "Leer Teclado"], ["OUT", "Escribir LCD"], ["NOP", "Sin Operación"], ["HLT", "Detener CPU"]
+          ] : [
+            ["MOV", "Data Transfer"], ["ADD", "ALU Add"], ["SUB", "ALU Subtract"], ["INC", "Increment"],
+            ["DEC", "Decrement"], ["CMP", "Compare"], ["JMP", "Uncond. Jump"], ["JZ", "Jump if ZF=1"],
+            ["JNZ", "Jump if ZF=0"], ["IN", "Read Keyboard"], ["OUT", "Write LCD"], ["NOP", "No Operation"], ["HLT", "Halt CPU"]
+          ];
+          return `<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5 font-mono text-xs">${
+            ops.map(([op, d]) => `<div class="bg-ivory p-2.5 rounded-lg border border-borderSoft"><span class="font-bold text-tealLab">${op}</span><span class="block text-[10px] text-slate-500 font-sans mt-0.5">${d}</span></div>`).join("")
+          }</div>`;
+        }
       },
       {
         id: "crud",
@@ -708,7 +835,7 @@
             <div class="bg-ivory p-4 rounded-xl border border-borderSoft space-y-1.5">
               <div class="font-mono font-bold text-terracotta">3 PROGRAMAS OFICIALES DE DEMOSTRACIÓN</div>
               <p><strong>1. Aritmético:</strong> Bucle decreciente con CX y salto condicional JNZ.</p>
-              <p><strong>2. Periféricos E/S:</strong> Lectura de cola FIFO (F0h-F7h) y salida en LCD 8x1.</p>
+              <p><strong>2. Periféricos E/S:</strong> Lectura de cola FIFO (F0h–F7h) y salida en LCD 8×1.</p>
               <p><strong>3. Estrés Virtual:</strong> Provoca Page Faults, Write-Back y desalojos L1/L2.</p>
             </div>
           </div>` : `
@@ -722,13 +849,16 @@
             <div class="bg-ivory p-4 rounded-xl border border-borderSoft space-y-1.5">
               <div class="font-mono font-bold text-terracotta">3 OFFICIAL DEMO PROGRAMS</div>
               <p><strong>1. Arithmetic:</strong> Decrementing loop using CX and conditional JNZ jumps.</p>
-              <p><strong>2. Memory-Mapped I/O:</strong> FIFO Keyboard queue (F0h-F7h) to 8x1 LCD display.</p>
+              <p><strong>2. Memory-Mapped I/O:</strong> FIFO Keyboard queue (F0h–F7h) to 8×1 LCD display.</p>
               <p><strong>3. Virtual Stress:</strong> Triggers Page Faults, Write-Back, and L1/L2 evictions.</p>
             </div>
           </div>`
       }
     ];
 
+    // =========================================================================
+    // 3. 16 VIDEO CAPSULES (ALL 16 OFFICIAL YOUTUBE EMBEDS INTEGRATED)
+    // =========================================================================
     const VIDEO_MODULES = [
       {
         id: 1, owner: "David",
@@ -737,11 +867,13 @@
         capsules: [
           {
             pair: 1, num: 1, kind: "theory", youtubeId: "PiqqGvMlpNI",
+            embedSrc: "https://www.youtube.com/embed/PiqqGvMlpNI?si=68Y4VhkxfaBR2ZcP",
             es: { title: "Modelo Von Neumann, Registros y Ciclo Canónico", desc: "Registros AX–DX, PC, IR, MAR, MDR, Flags y descomposición de Fetch, Decode, Execute y Store." },
             en: { title: "Von Neumann Model, Registers & Canonical Cycle", desc: "AX–DX, PC, IR, MAR, MDR, Flags, and breakdown of Fetch, Decode, Execute, and Store." }
           },
           {
             pair: 1, num: 2, kind: "practice", youtubeId: "QJfzIlmAj7Q",
+            embedSrc: "https://www.youtube.com/embed/QJfzIlmAj7Q?si=vxtRiOWL0qeAwOz0",
             es: { title: "Ejecución Aritmética Paso a Paso en el Simulador", desc: "Demostración en vivo de una instrucción aritmética visualizando el flujo del PC, IR, ALU y registros." },
             en: { title: "Step-by-Step Arithmetic Execution in the Simulator", desc: "Live simulator demo of an arithmetic instruction tracing PC, IR, ALU, and register updates." }
           }
@@ -754,11 +886,13 @@
         capsules: [
           {
             pair: 2, num: 3, kind: "theory", youtubeId: "JadHBUQelTs",
+            embedSrc: "https://www.youtube.com/embed/JadHBUQelTs?si=YAFCR_utXUaZ5U3g",
             es: { title: "Buses del Sistema, Buffers Tri-Estado y Micro-palabra", desc: "Interconexión por buses (Datos, Dirección, Control), alta impedancia (High-Z) y micro-palabra de 19 señales." },
             en: { title: "System Buses, Tri-State Buffers & Control Word", desc: "Data, Address, and Control bus interconnection, High-Z isolation, and the 19-bit control word." }
           },
           {
             pair: 2, num: 4, kind: "practice", youtubeId: "KqKLMlZ2-_4",
+            embedSrc: "https://www.youtube.com/embed/KqKLMlZ2-_4?si=FCckcmbo3yHht0oW",
             es: { title: "Animación de Buses, High-Z y Micro-palabra en Vivo", desc: "Verificación en el simulador de transferencias Origen ➔ Destino, buffers activos vs. High-Z." },
             en: { title: "Live Bus Transfers, High-Z & Control Word Demo", desc: "Verifying Source ➔ Destination bus transfers, active buffers vs. High-Z, and control signals." }
           }
@@ -771,11 +905,13 @@
         capsules: [
           {
             pair: 3, num: 5, kind: "theory", youtubeId: "MMnC29pHGHE",
+            embedSrc: "https://www.youtube.com/embed/MMnC29pHGHE?si=WSKcjrnU9NGTVvDe",
             es: { title: "Jerarquía de Caché Multinivel (L1I, L1D y L2)", desc: "Localidad temporal y espacial, cachés separadas L1I (8B) / L1D (8B) y L2 unificada (32B)." },
             en: { title: "Multilevel Cache Hierarchy (L1I, L1D & L2)", desc: "Temporal and spatial locality, split L1I (8B) / L1D (8B) caches, and unified L2 (32B)." }
           },
           {
             pair: 3, num: 6, kind: "practice", youtubeId: "Wq8hgVJUgaE",
+            embedSrc: "https://www.youtube.com/embed/Wq8hgVJUgaE?si=Uc_uzV4QpY9RBFvO",
             es: { title: "Ejecución de Bucle: Miss, Recarga, Hits y Hit Rate", desc: "Ejecución en vivo evidenciando el primer Miss, recarga de bloques, Hits sucesivos y Hit Rate." },
             en: { title: "Loop Execution: Miss, Block Refill, Hits & Hit Rate", desc: "Live loop run showing the initial Miss, block fetch, subsequent Hits, and Hit Rate tracking." }
           }
@@ -788,11 +924,13 @@
         capsules: [
           {
             pair: 4, num: 7, kind: "theory", youtubeId: "Sjo5A65roGw",
+            embedSrc: "https://www.youtube.com/embed/Sjo5A65roGw?si=nHmZVEuaAqLHQFDj",
             es: { title: "Memoria Física vs. Virtual y Fallo de Página", desc: "16 páginas de 32B vs. 8 marcos de 32B, Tabla de Marcos (bits P, Dirty) y Swap en disco." },
             en: { title: "Physical vs. Virtual Memory & Page Faults", desc: "16 pages (32B) vs. 8 frames (32B), Frame Table (P & Dirty bits), and disk Swap." }
           },
           {
             pair: 4, num: 8, kind: "practice", youtubeId: "o9R1rIfNqys",
+            embedSrc: "https://www.youtube.com/embed/o9R1rIfNqys?si=M64gtxKoW8uMotEf",
             es: { title: "Provocación de Page Fault, Write-Back y Recarga", desc: "Animación de interrupción por Page Fault, desalojo de página víctima a Swap y recarga en RAM." },
             en: { title: "Triggering a Page Fault, Write-Back & RAM Reload", desc: "Live Page Fault interruption, victim page write-back to Swap, and frame reload into RAM." }
           }
@@ -805,13 +943,15 @@
         capsules: [
           {
             pair: 5, num: 9, kind: "theory", youtubeId: "bfUYQh7PtA8",
-            es: { title: "E/S Mapeada en Memoria: Teclado FIFO y LCD 8x1", desc: "Colas circulares de teclado (F0h-F7h), buffer de video VRAM (F8h-FFh) e instrucciones IN/OUT." },
-            en: { title: "Memory-Mapped I/O: FIFO Keyboard & 8x1 LCD", desc: "Keyboard ring buffer (F0h-F7h), LCD video buffer (F8h-FFh), and IN/OUT instructions." }
+            embedSrc: "https://www.youtube.com/embed/bfUYQh7PtA8?si=ZsctQKuz06vl4XBx",
+            es: { title: "E/S Mapeada en Memoria: Teclado FIFO y LCD 8×1", desc: "Colas circulares de teclado (F0h–F7h), buffer de video VRAM (F8h–FFh) e instrucciones IN/OUT." },
+            en: { title: "Memory-Mapped I/O: FIFO Keyboard & 8×1 LCD", desc: "Keyboard ring buffer (F0h–F7h), LCD video buffer (F8h–FFh), and IN/OUT instructions." }
           },
           {
             pair: 5, num: 10, kind: "practice", youtubeId: "_yG6ZN5ZCzQ",
-            es: { title: "Ingreso por Teclado Virtual y Proyección en LCD", desc: "Demostración en vivo escribiendo en el teclado virtual, cola en RAM y salida en el LCD 8x1." },
-            en: { title: "Virtual Keyboard Input & 8x1 LCD Output Demo", desc: "Live typing into the virtual keyboard, RAM queue buffering, and rendering on the 8x1 LCD." }
+            embedSrc: "https://www.youtube.com/embed/_yG6ZN5ZCzQ?si=ZUBvpA52xI_BUQ9T",
+            es: { title: "Ingreso por Teclado Virtual y Proyección en LCD", desc: "Demostración en vivo escribiendo en el teclado virtual, cola en RAM y salida en el LCD 8×1." },
+            en: { title: "Virtual Keyboard Input & 8×1 LCD Output Demo", desc: "Live typing into the virtual keyboard, RAM queue buffering, and rendering on the 8×1 LCD." }
           }
         ]
       },
@@ -822,11 +962,13 @@
         capsules: [
           {
             pair: 6, num: 11, kind: "theory", youtubeId: "Wtc-Ou4ciQ0",
+            embedSrc: "https://www.youtube.com/embed/Wtc-Ou4ciQ0?si=GMcKVCSazPq13xE5",
             es: { title: "Diseño de la ISA y Gestión de Programas CRUD", desc: "Traducción de mnemónicos a código máquina (2 pasadas) y persistencia en Catalogo_Programas." },
             en: { title: "8-Bit ISA Design & Persistent CRUD Management", desc: "2-pass mnemonic-to-machine-code assembly and persistent storage in Catalogo_Programas." }
           },
           {
             pair: 6, num: 12, kind: "practice", youtubeId: "oqQS-1FTl7M",
+            embedSrc: "https://www.youtube.com/embed/oqQS-1FTl7M?si=Jsi7cehwYDrS-XRF",
             es: { title: "Editor CRUD en Acción: Crear, Editar, Borrar y Correr", desc: "Demostración completa creando un programa nuevo, editándolo, guardándolo, borrándolo y ejecutándolo." },
             en: { title: "CRUD Editor Live: Create, Edit, Delete & Run", desc: "Full live walkthrough creating, editing, saving, deleting, and executing an assembly program." }
           }
@@ -839,11 +981,13 @@
         capsules: [
           {
             pair: 7, num: 13, kind: "theory", youtubeId: "qw4CC8AHD6I",
+            embedSrc: "https://www.youtube.com/embed/qw4CC8AHD6I?si=qtmvYIzot4COhtKX",
             es: { title: "Metodologías Ágiles: Kanban y Gitflow en Ingeniería", desc: "Fundamentos de Kanban (WIP, flujo continuo) y Gitflow (main, develop, feature, PRs y code review)." },
             en: { title: "Agile Methodologies: Kanban & Gitflow in Engineering", desc: "Kanban fundamentals (WIP limits, continuous flow) and Gitflow (main, develop, feature, PRs)." }
           },
           {
             pair: 7, num: 14, kind: "practice", youtubeId: "s0wmwZsy8tU",
+            embedSrc: "https://www.youtube.com/embed/s0wmwZsy8tU?si=TzF5BbJ2Z6NQY2Im",
             es: { title: "Demo en Vivo: GitHub Projects y Terminal Git", desc: "Recorrido por el tablero Kanban, tarjetas técnicas, ramas feature por alumno, PRs y merges." },
             en: { title: "Live Demo: GitHub Projects & Git Terminal", desc: "Walkthrough of the Kanban board, issue tracking, per-student feature branches, PRs, and merges." }
           }
@@ -856,11 +1000,13 @@
         capsules: [
           {
             pair: 8, num: 15, kind: "theory", youtubeId: "bjxTBWc95qc",
+            embedSrc: "https://www.youtube.com/embed/bjxTBWc95qc?si=aCeLDEm6zHjXBx4h",
             es: { title: "Qubits, Superposición, Entrelazamiento y Criogenia", desc: "Compuertas H y CNOT, Estado de Bell, decoherencia (T₁/T₂) y refrigeración por dilución a 15 mK." },
             en: { title: "Qubits, Superposition, Entanglement & Cryogenics", desc: "H and CNOT gates, Bell State, decoherence (T₁/T₂), and 15 mK dilution refrigeration." }
           },
           {
             pair: 8, num: 16, kind: "practice", youtubeId: "WJzWe_pL5K0",
+            embedSrc: "https://www.youtube.com/embed/WJzWe_pL5K0?si=Us8IStv5G-IQNLOF",
             es: { title: "Ejecución en Python con Qiskit y AerSimulator", desc: "Corrida del script bell_state_simulator.py, circuito cuántico y análisis del histograma de 1024 shots." },
             en: { title: "Running Python Qiskit & AerSimulator Live", desc: "Executing bell_state_simulator.py, rendering the circuit, and analyzing the 1024-shot histogram." }
           }
@@ -868,6 +1014,9 @@
       }
     ];
 
+    // =========================================================================
+    // 4. CRYOGENIC DILUTION REFRIGERATOR STAGES
+    // =========================================================================
     const CRYO_STAGES = [
       {
         temp: "~50 K",
@@ -896,6 +1045,9 @@
       }
     ];
 
+    // =========================================================================
+    // 5. FULL BILINGUAL DICTIONARY
+    // =========================================================================
     const I18N = {
       es: {
         ucb_bar_left: 'UNIVERSIDAD CATÓLICA BOLIVIANA "SAN PABLO" · SEDE SANTA CRUZ · INGENIERÍA DE SOFTWARE',
@@ -904,6 +1056,7 @@
         hero_badge: "REGALO COMUNITARIO · EXAMEN FINAL SIS-131",
         hero_title_1: "Simulador CPU de 8 Bits y ", hero_title_2: "Arquitectura Híbrida Cuántica",
         hero_desc: "Plataforma educativa abierta desarrollada por el Equipo Lacanazzo: procesador Von Neumann de 8 bits en Google Apps Script con 4 buses tri-estado (High-Z), caché Harvard L1/L2, memoria virtual paginada, editor ensamblador CRUD y simulación del Estado de Bell |Φ⁺⟩ en Qiskit.",
+        kpi_cpu: "Von Neumann", kpi_cw: "Micro-palabra", kpi_vid: "Cápsulas CC", kpi_qpu: "Qiskit & QPU",
         btn_simulator: "Abrir Simulador (Google Sheets)", btn_github: "Repositorio GitHub", btn_kanban: "Tablero Kanban ↗",
         sim_sub: "Prueba el ciclo de instrucción ADD AX, BX y los estados [High-Z]", btn_step_mini: "STEP ➔",
         cw_label: "MICRO-PALABRA DE CONTROL (SEÑALES ACTIVAS vs HIGH-Z)",
@@ -915,7 +1068,9 @@
         spec_bar_title: "ESPECIFICACIÓN TÉCNICA INTERACTIVA",
         vid_kicker: "BIBLIOTECA MULTIMEDIA OFICIAL (≤ 5 MIN C/U)", vid_title: "16 Cápsulas de Video (8 Pares: Teoría + Práctica)",
         vid_sub: "Cada uno de los 8 pares temáticos incluye una cápsula Teórica y una Práctica en vivo, ambas con subtítulos CC sincronizados en Español e Inglés.",
-        vid_lang_label: "Subtítulos CC:",
+        vid_lang_label: "Subtítulos CC:", btn_playlist: "Playlist YT (16) ↗",
+        local_notice: 'Estás abriendo el archivo en local (file://). YouTube puede mostrar Error 153 sin servidor HTTP; en GitHub Pages o Live Server reproduce directo, o usa el botón "Ver en YouTube ↗".',
+        btn_prev_vid: "← Ant.", btn_next_vid: "Sig. →", btn_open_yt: "Ver en YouTube ↗",
         q_kicker: "LABORATORIO INTERACTIVO Y VITRINA QISKIT", q_title: "Estado de Bell |Φ⁺⟩ y Hardware Criogénico",
         q_desc: "Activa o desactiva las compuertas cuánticas y alterna la temperatura de la QPU para ver en tiempo real cómo surge el entrelazamiento y por qué la refrigeración a 15 mK es indispensable.",
         qlab_ctrl: "1. CIRCUITO CUÁNTICO INTERACTIVO", qlab_env: "2. ENTORNO TÉRMICO DE LA QPU",
@@ -930,11 +1085,14 @@
         team_kicker: "IDENTIDAD DEL EQUIPO · UCB SAN PABLO", team_title: "Integrantes y Roles de Ingeniería",
         david_role: "ARQUITECTURA CPU · BUSES HIGH-Z · EDITOR CRUD · PORTAL WEB",
         david_bio: "Estudiante de Ingeniería de Software (UCB San Pablo) e Ingeniero Comercial. Responsable de la microarquitectura de 4 buses tri-estado, IDE ensamblador CRUD persistente, periféricos I/O, investigación criogénica y portal bilingüe.",
+        david_pairs: "· Pares 1, 2, 5, 6",
         jorge_role: "JERARQUÍA CACHÉ · MEMORIA VIRTUAL · QA GAS · MÓDULO QISKIT",
         jorge_bio: "Estudiante de Ingeniería de Software (UCB San Pablo). Responsable de la jerarquía de caché Harvard L1/L2, MMU paginada con Swap, auditoría de límites y estabilidad GAS, y simulación cuántica en Python con Qiskit AerSimulator.",
+        jorge_pairs: "· Pares 3, 4, 7, 8",
         docs_title: "Documentación, Código y Entregables Verificados",
         docs_sub: "Todos los enlaces públicos activos del proyecto: simulador, manuales técnicos bilingües, tablero Kanban y diapositivas.",
-        res_sim: "Simulador CPU 8-Bits + Editor CRUD", res_slides: "Diapositivas Defensa Oral", res_kanban: "Tablero Kanban & Milestone Final Exam"
+        res_sim: "Simulador CPU 8-Bits + Editor CRUD", res_doc_es_lbl: "DOCUMENTACIÓN ES", res_doc_es: "Manual Técnico (README.md)",
+        res_pptx_lbl: "PRESENTACIÓN (.PPTX)", res_slides: "Diapositivas Defensa Oral", res_kanban: "Tablero Kanban & Milestone Final Exam"
       },
       en: {
         ucb_bar_left: 'UNIVERSIDAD CATÓLICA BOLIVIANA "SAN PABLO" · SANTA CRUZ · SOFTWARE ENGINEERING',
@@ -943,6 +1101,7 @@
         hero_badge: "OPEN COMMUNITY GIFT · SIS-131 FINAL EXAM",
         hero_title_1: "8-Bit CPU Simulator & ", hero_title_2: "Hybrid Quantum Architecture",
         hero_desc: "Open educational platform built by Team Lacanazzo: an 8-bit Von Neumann CPU in Google Apps Script featuring 4 tri-state buses (High-Z), Harvard L1/L2 cache, paged virtual memory, a persistent CRUD assembler IDE, and Bell State |Φ⁺⟩ simulation in Qiskit.",
+        kpi_cpu: "Von Neumann", kpi_cw: "Micro-Word", kpi_vid: "CC Capsules", kpi_qpu: "Qiskit & QPU",
         btn_simulator: "Open Simulator (Google Sheets)", btn_github: "GitHub Repository", btn_kanban: "Kanban Board ↗",
         sim_sub: "Step through ADD AX, BX execution and live [High-Z] bus states", btn_step_mini: "STEP ➔",
         cw_label: "CONTROL MICRO-WORD (ACTIVE SIGNALS vs HIGH-Z)",
@@ -954,7 +1113,9 @@
         spec_bar_title: "INTERACTIVE TECHNICAL SPECIFICATION",
         vid_kicker: "OFFICIAL MULTIMEDIA LIBRARY (≤ 5 MIN EACH)", vid_title: "16 Video Capsules (8 Pairs: Theory + Practice)",
         vid_sub: "Each of the 8 curriculum pairs includes one Theory capsule and one live Practical demo, both with synchronized Spanish & English CC subtitles.",
-        vid_lang_label: "CC Subtitles:",
+        vid_lang_label: "CC Subtitles:", btn_playlist: "YT Playlist (16) ↗",
+        local_notice: 'You are viewing this file locally (file://). YouTube may show Error 153 without an HTTP server; on GitHub Pages or Live Server it plays directly, or use "Watch on YouTube ↗".',
+        btn_prev_vid: "← Prev", btn_next_vid: "Next →", btn_open_yt: "Watch on YouTube ↗",
         q_kicker: "INTERACTIVE LAB & QISKIT SHOWCASE", q_title: "Bell State |Φ⁺⟩ & Cryogenic Hardware",
         q_desc: "Toggle quantum gates and switch the QPU thermal environment to see entanglement emerge live—and observe why 15 mK dilution cooling is essential.",
         qlab_ctrl: "1. INTERACTIVE QUANTUM CIRCUIT", qlab_env: "2. QPU THERMAL ENVIRONMENT",
@@ -969,14 +1130,18 @@
         team_kicker: "TEAM IDENTITY · UCB SAN PABLO", team_title: "Team Members & Engineering Roles",
         david_role: "CPU ARCHITECTURE · HIGH-Z BUSES · CRUD EDITOR · WEB PORTAL",
         david_bio: "Software Engineering student (UCB San Pablo) & Commercial Engineer. Responsible for the 4-bus tri-state microarchitecture, persistent CRUD assembler IDE, memory-mapped I/O, cryogenic research, and bilingual web portal.",
+        david_pairs: "· Pairs 1, 2, 5, 6",
         jorge_role: "CACHE HIERARCHY · VIRTUAL MEMORY · GAS QA · QISKIT MODULE",
         jorge_bio: "Software Engineering student (UCB San Pablo). Responsible for Harvard L1/L2 cache hierarchy, paged MMU with Swap, GAS bounds & stability audit, and Python quantum simulation using Qiskit AerSimulator.",
+        jorge_pairs: "· Pairs 3, 4, 7, 8",
         docs_title: "Verified Documentation, Source Code & Deliverables",
         docs_sub: "All active public links for the project: simulator, bilingual technical manuals, Kanban board, and defense slides.",
-        res_sim: "8-Bit CPU Simulator + CRUD Editor", res_slides: "Oral Defense Slides", res_kanban: "Kanban Board & Final Exam Milestone"
+        res_sim: "8-Bit CPU Simulator + CRUD Editor", res_doc_es_lbl: "SPANISH DOCS", res_doc_es: "Technical Manual ES (README.md)",
+        res_pptx_lbl: "SLIDE DECK (.PPTX)", res_slides: "Oral Defense Slides", res_kanban: "Kanban Board & Final Exam Milestone"
       }
     };
 
+    // STATE
     let currentLang = "es";
     let cpuPhaseIdx = 0;
     let activeSpecId = "mem";
@@ -1032,7 +1197,7 @@
             : "bg-slateInk/60 border-slate-700/60 text-slate-400"
         }">
           <span class="font-bold text-[10px] ${b.active ? "text-emerald-300" : "text-slate-500"}">BUS ${b.name}</span>
-          <span class="text-[11px] truncate ${b.active ? "text-white font-semibold" : "text-slate-500"}">${b.val}</span>
+          <span class="text-[11px] truncate ${b.active ? "text-white font-semibold" : "text-slate-500"}">${b[currentLang]}</span>
         </div>`).join("");
       document.getElementById("cpu-control-word").innerHTML = ALL_SIGNALS.map(sig => {
         const on = p.signals.includes(sig);
@@ -1052,6 +1217,14 @@
 
     function selectModule(modIdx) { activeModIdx = modIdx; activeCapIdx = 0; renderVideoModuleUI(); }
     function selectCapsuleInModule(capIdx) { activeCapIdx = capIdx; renderVideoModuleUI(); }
+    function stepVideo(delta) {
+      const flatIdx = activeModIdx * 2 + activeCapIdx;
+      const nextFlat = (flatIdx + delta + 16) % 16;
+      activeModIdx = Math.floor(nextFlat / 2);
+      activeCapIdx = nextFlat % 2;
+      renderVideoModuleUI();
+    }
+
     function renderVideoModuleUI() {
       const tabsEl = document.getElementById("module-tabs");
       tabsEl.innerHTML = "";
@@ -1121,25 +1294,17 @@
       document.getElementById("player-meta").textContent = `${pairWord} 0${cap.pair} · VIDEO #${cap.num}/16 · ${mod.owner.toUpperCase()} · CC ${currentLang.toUpperCase()}`;
       document.getElementById("player-title").textContent = data.title;
       document.getElementById("player-desc").textContent = data.desc;
+      document.getElementById("player-yt-link").href = `https://youtu.be/${cap.youtubeId}`;
 
       const container = document.getElementById("player-container");
-      if (cap.youtubeId) {
-        container.innerHTML = `
-          <iframe class="w-full h-full" src="https://www.youtube.com/embed/${cap.youtubeId}?cc_load_policy=1&cc_lang_pref=${currentLang}&rel=0"
-            title="${data.title}" frameborder="0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
-      } else {
-        const msg = currentLang === "es"
-          ? `Cápsula #${cap.num} de 16 lista para incrustar`
-          : `Capsule #${cap.num} of 16 ready for embed`;
-        container.innerHTML = `
-          <div class="w-full h-full flex flex-col items-center justify-center text-center p-8 bg-gradient-to-br from-ink to-slateInk">
-            <div class="w-14 h-14 rounded-2xl bg-tealLab/20 border border-tealLab/40 flex items-center justify-center text-emerald-300 text-2xl mb-4">▶</div>
-            <div class="font-mono text-xs text-orange-300 font-bold mb-1">${pairWord} 0${cap.pair} · VIDEO #${cap.num}/16 · ${typeBadge.textContent}</div>
-            <div class="text-white font-bold text-lg max-w-md">${data.title}</div>
-            <p class="text-slate-400 text-xs font-mono mt-3">${msg}</p>
-          </div>`;
-      }
+      const baseEmbed = cap.embedSrc || `https://www.youtube.com/embed/${cap.youtubeId}`;
+      const sep = baseEmbed.includes("?") ? "&" : "?";
+      const finalSrc = `${baseEmbed}${sep}cc_load_policy=1&cc_lang_pref=${currentLang}&rel=0`;
+      container.innerHTML = `
+        <iframe class="w-full h-full" src="${finalSrc}"
+          title="${data.title}" frameborder="0" loading="lazy"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
     }
 
     function toggleGate(gate) {
@@ -1285,13 +1450,13 @@
           <p><strong>2. Decoherencia (T₁ y T₂):</strong> <strong>T₁</strong> mide el tiempo de relajación térmica (|1⟩ → |0⟩) y <strong>T₂</strong> mide cuánto tiempo se conserva la fase relativa en una superposición como |Φ⁺⟩ = (|00⟩ + |11⟩)/√2.</p>
           <p><strong>3. Pila Híbrida:</strong> La CPU clásica compila el circuito (Qiskit <em>transpiler</em>), la electrónica FPGA/Cryo-CMOS genera pulsos de microondas hacia la QPU a 15 mK y demodula la lectura en bits clásicos para cerrar el bucle iterativo.</p>
           <p><strong>4. Puente con Lacanazzo:</strong> Contrasta nuestro CPU Von Neumann determinista de 8 bits (buses y High-Z) con la computación probabilística unitaria (1024 shots en AerSimulator).</p>
-          <div class="pt-2"><a href="https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2/tree/develop/docs" target="_blank" rel="noopener" class="font-mono text-xs font-bold text-tealLab hover:underline">Abrir carpeta docs/ en GitHub ↗</a></div>
+          <div class="pt-2"><a href="https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2/tree/main/docs" target="_blank" rel="noopener" class="font-mono text-xs font-bold text-tealLab hover:underline">Abrir carpeta docs/ en GitHub ↗</a></div>
         ` : `
           <p><strong>1. Cryogenic Fundamentals:</strong> Superconducting qubits (Transmons) operate at microwave frequencies (~4–6 GHz). At 300 K, ambient thermal noise k<sub>B</sub>T overwhelms ℏω and destroys coherence in nanoseconds. A ³He/⁴He dilution refrigerator cools the QPU down to <strong>10–15 mK</strong> (colder than interstellar space ~2.7 K).</p>
           <p><strong>2. Decoherence (T₁ &amp; T₂):</strong> <strong>T₁</strong> measures thermal relaxation (|1⟩ → |0⟩), while <strong>T₂</strong> measures phase coherence lifetime across superpositions such as |Φ⁺⟩ = (|00⟩ + |11⟩)/√2.</p>
           <p><strong>3. Hybrid Stack:</strong> A classical Host CPU compiles the circuit (Qiskit transpiler), real-time FPGA/Cryo-CMOS electronics deliver microwave pulses down to the 15 mK QPU, and readout resonators demodulate results back into classical bits.</p>
-          <p><strong>4. Bridge to Lacanasso:</strong> Contrasts our deterministic 8-bit Von Neumann CPU (4 tri-state buses) against unitary probabilistic computation (1024 shots on AerSimulator).</p>
-          <div class="pt-2"><a href="https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2/tree/develop/docs" target="_blank" rel="noopener" class="font-mono text-xs font-bold text-tealLab hover:underline">Open docs/ folder on GitHub ↗</a></div>
+          <p><strong>4. Bridge to Lacanazzo:</strong> Contrasts our deterministic 8-bit Von Neumann CPU (4 tri-state buses) against unitary probabilistic computation (1024 shots on AerSimulator).</p>
+          <div class="pt-2"><a href="https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2/tree/main/docs" target="_blank" rel="noopener" class="font-mono text-xs font-bold text-tealLab hover:underline">Open docs/ folder on GitHub ↗</a></div>
         `;
       } else {
         kicker.textContent = "TAREA #39 · PYTHON + QISKIT AERSIMULATOR";
@@ -1319,12 +1484,30 @@ counts = simulator.run(compiled, shots=1024).result().get_counts(compiled)
       modal.classList.remove("hidden");
     }
     function closeDocModal() { document.getElementById("doc-modal").classList.add("hidden"); }
-    function openLightbox(src) { document.getElementById("lightbox-img").src = src; document.getElementById("lightbox").classList.remove("hidden"); }
+
+    function openImgFromBox(box, caption) {
+      const img = box.querySelector("img");
+      if (img && img.style.display !== "none" && img.complete && img.naturalWidth > 0) {
+        openLightbox(img.src, caption);
+      }
+    }
+    function openLightbox(src, caption) {
+      document.getElementById("lightbox-img").src = src;
+      const capEl = document.getElementById("lightbox-cap");
+      capEl.textContent = caption || "";
+      capEl.classList.toggle("hidden", !caption);
+      document.getElementById("lightbox").classList.remove("hidden");
+    }
     function closeLightbox() { document.getElementById("lightbox").classList.add("hidden"); }
+
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") { closeDocModal(); closeLightbox(); }
     });
 
+    // INIT
+    if (window.location.protocol === "file:") {
+      document.getElementById("local-embed-notice").classList.remove("hidden");
+    }
     setLang("es");
   </script>
 </body>
