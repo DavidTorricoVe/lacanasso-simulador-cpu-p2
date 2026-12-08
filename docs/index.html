@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Equipo Lacanasso — Simulador CPU 8-Bits &amp; Laboratorio Cuántico | UCB San Pablo</title>
+  <title>Equipo Lacanazzo — Simulador CPU 8-Bits &amp; Laboratorio Cuántico | UCB San Pablo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -67,9 +67,9 @@
   <header class="sticky top-0 z-40 bg-ivory/95 backdrop-blur-md border-b border-borderSoft">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       <a href="#top" class="flex items-center gap-3">
-        <img src="logo.jpg" alt="Equipo Lacanasso" class="w-9 h-9 rounded-lg object-cover border border-ink/15 shadow-sm" />
+        <img src="logo.jpg" alt="Equipo Lacanazzo" class="w-9 h-9 rounded-lg object-cover border border-ink/15 shadow-sm" />
         <div>
-          <span class="font-extrabold tracking-tight text-ink text-base block leading-none">EQUIPO LACANASSO</span>
+          <span class="font-extrabold tracking-tight text-ink text-base block leading-none">EQUIPO LACANAZZO</span>
           <span class="font-mono text-[11px] text-tealLab font-semibold tracking-wider uppercase">CPU 8-BIT · QISKIT · OPEN PORTAL</span>
         </div>
       </a>
@@ -108,7 +108,7 @@
           </h1>
 
           <p class="text-base text-slate-600 leading-relaxed" data-i18n="hero_desc">
-            Plataforma educativa abierta desarrollada por el Equipo Lacanasso: procesador Von Neumann de 8 bits en Google Apps Script con 4 buses tri-estado (High-Z), caché Harvard L1/L2, memoria virtual paginada, editor ensamblador CRUD y simulación del Estado de Bell |Φ⁺⟩ en Qiskit.
+            Plataforma educativa abierta desarrollada por el Equipo Lacanazzo: procesador Von Neumann de 8 bits en Google Apps Script con 4 buses tri-estado (High-Z), caché Harvard L1/L2, memoria virtual paginada, editor ensamblador CRUD y simulación del Estado de Bell |Φ⁺⟩ en Qiskit.
           </p>
 
           <div class="flex flex-wrap gap-3 pt-1">
@@ -172,7 +172,7 @@
       <div class="bg-white p-6 rounded-2xl border border-borderSoft shadow-sm">
         <div class="font-mono text-xs font-bold text-tealLab mb-2">01 // BUSES &amp; HIGH-Z</div>
         <h3 class="font-bold text-ink text-base mb-2" data-i18n="card1_t">Depuración Visual en Vivo</h3>
-        <p class="text-sm text-slate-600 leading-relaxed" data-i18n="card1_d">Flujo Origen ➔ Destino en los 4 buses, micro-palabra de 18 señales y aislamiento estricto [High-Z] evitando colisiones eléctricas.</p>
+        <p class="text-sm text-slate-600 leading-relaxed" data-i18n="card1_d">Flujo Origen ➔ Destino en los 4 buses, micro-palabra de 19 señales y aislamiento estricto [High-Z] evitando colisiones eléctricas.</p>
       </div>
       <div class="bg-white p-6 rounded-2xl border border-borderSoft shadow-sm">
         <div class="font-mono text-xs font-bold text-tealLab mb-2">02 // IDE &amp; CRUD</div>
@@ -210,9 +210,15 @@
           <h2 class="text-2xl sm:text-3xl font-extrabold text-ink mt-1" data-i18n="vid_title">16 Cápsulas de Video (8 Pares: Teoría + Práctica)</h2>
           <p class="text-sm text-slate-600 mt-1" data-i18n="vid_sub">Cada uno de los 8 pares temáticos incluye una cápsula Teórica y una Práctica en vivo, ambas con subtítulos CC sincronizados en Español e Inglés.</p>
         </div>
-        <div class="inline-flex items-center gap-2 text-xs font-mono bg-ivory border border-borderSoft px-3 py-2 rounded-lg shrink-0">
-          <span class="text-slate-500" data-i18n="vid_lang_label">Subtítulos CC:</span>
-          <span id="active-track-badge" class="font-bold text-tealLab">ESPAÑOL (CC)</span>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <div class="inline-flex items-center gap-2 text-xs font-mono bg-ivory border border-borderSoft px-3 py-2 rounded-lg">
+            <span class="text-slate-500" data-i18n="vid_lang_label">Subtítulos CC:</span>
+            <span id="active-track-badge" class="font-bold text-tealLab">ESPAÑOL (CC)</span>
+          </div>
+          <a href="https://youtube.com/playlist?list=PLPkbobnyJ0U0&si=nutW8Xklcb0vhmim" target="_blank" rel="noopener"
+             class="inline-flex items-center gap-1.5 text-xs font-mono font-bold bg-ink text-white hover:bg-slate-800 px-3.5 py-2 rounded-lg transition">
+            <span>Playlist YT ↗</span>
+          </a>
         </div>
       </div>
 
@@ -268,19 +274,16 @@
           <!-- MINI LIVE CIRCUIT SVG -->
           <div class="bg-ivory rounded-xl border border-borderSoft p-4 font-mono text-xs">
             <svg viewBox="0 0 420 110" class="w-full h-auto" aria-label="Circuito interactivo">
-              <!-- Qubit wires -->
               <text x="12" y="34" fill="#0F172A" font-weight="700" font-size="13">q₀ |0⟩</text>
               <line x1="64" y1="30" x2="360" y2="30" stroke="#1E293B" stroke-width="2" />
               <text x="12" y="84" fill="#0F172A" font-weight="700" font-size="13">q₁ |0⟩</text>
               <line x1="64" y1="80" x2="360" y2="80" stroke="#1E293B" stroke-width="2" />
 
-              <!-- Hadamard Gate (clickable) -->
               <g onclick="toggleGate('H')" class="cursor-pointer">
                 <rect id="svg-h-box" x="110" y="13" width="38" height="34" rx="6" fill="#C2410C" stroke="#0F172A" stroke-width="1.5" />
                 <text id="svg-h-txt" x="129" y="35" text-anchor="middle" fill="#FFFFFF" font-weight="700" font-size="15">H</text>
               </g>
 
-              <!-- CNOT Gate (clickable) -->
               <g onclick="toggleGate('CX')" class="cursor-pointer">
                 <line id="svg-cx-line" x1="215" y1="30" x2="215" y2="80" stroke="#0F766E" stroke-width="2.5" />
                 <circle id="svg-cx-dot" cx="215" cy="30" r="6" fill="#0F766E" />
@@ -289,10 +292,8 @@
                 <line x1="215" y1="73" x2="215" y2="87" stroke="#FFFFFF" stroke-width="2" />
               </g>
 
-              <!-- Barrier -->
               <line x1="280" y1="12" x2="280" y2="96" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4 4" />
 
-              <!-- Measurement boxes -->
               <rect x="322" y="15" width="34" height="30" rx="5" fill="#0F172A" />
               <text x="339" y="34" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">M₀</text>
               <rect x="322" y="65" width="34" height="30" rx="5" fill="#0F172A" />
@@ -300,7 +301,6 @@
             </svg>
           </div>
 
-          <!-- GATE TOGGLES -->
           <div class="grid grid-cols-2 gap-3">
             <button id="btn-gate-h" onclick="toggleGate('H')" class="p-3 rounded-xl border-2 text-left transition">
               <div class="flex items-center justify-between">
@@ -319,7 +319,6 @@
             </button>
           </div>
 
-          <!-- ENVIRONMENT (CRYOGENICS TOGGLE) -->
           <div>
             <div class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2" data-i18n="qlab_env">2. ENTORNO TÉRMICO DE LA QPU</div>
             <div class="grid grid-cols-2 gap-2.5 bg-ivory p-1.5 rounded-xl border border-borderSoft">
@@ -328,7 +327,6 @@
             </div>
           </div>
 
-          <!-- SHOTS & ACTION BUTTONS -->
           <div class="flex flex-wrap items-center gap-3">
             <select id="shots-select" onchange="runInteractiveQuantum()" class="px-3 py-2.5 rounded-xl bg-ivory border border-borderSoft font-mono text-xs font-bold text-ink">
               <option value="256">256 shots</option>
@@ -485,16 +483,16 @@
         <!-- MEMBER 2: JORGE -->
         <div class="bg-ivory rounded-2xl border border-borderSoft p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
           <div class="shrink-0">
-            <img src="assets/jorge.jpg" alt="Jorge — Equipo Lacanasso"
+            <img src="assets/jorge.jpg" alt="Jorge Aguirre — Equipo Lacanazzo"
                  onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
                  class="w-20 h-20 rounded-2xl object-cover border-2 border-terracotta/30 shadow-sm" />
             <div class="hidden w-20 h-20 rounded-2xl bg-ink text-orange-300 font-mono font-extrabold text-2xl flex items-center justify-center border-2 border-terracotta/40 shadow-sm">
-              JG
+              JA
             </div>
           </div>
           <div class="space-y-1.5">
             <div class="font-mono text-[11px] font-bold text-terracotta uppercase" data-i18n="jorge_role">JERARQUÍA CACHÉ · MEMORIA VIRTUAL · QA GAS · MÓDULO QISKIT</div>
-            <h3 class="text-lg font-extrabold text-ink">Jorge (jorgeagch)</h3>
+            <h3 class="text-lg font-extrabold text-ink">Jorge Aguirre (jorgeagch)</h3>
             <p class="text-xs text-slate-600 leading-relaxed" data-i18n="jorge_bio">
               Estudiante de Ingeniería de Software (UCB San Pablo). Responsable de la jerarquía de caché Harvard L1/L2, MMU paginada con Swap, auditoría de límites y estabilidad GAS, y simulación cuántica en Python con Qiskit AerSimulator.
             </p>
@@ -577,7 +575,7 @@
   <footer class="bg-ink text-slate-400 py-8 text-xs">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
       <div>
-        <strong class="text-white">Equipo Lacanasso</strong> — David Rodrigo Torrico Vera &amp; Jorge · UCB San Pablo (Santa Cruz, Bolivia)
+        <strong class="text-white">Equipo Lacanazzo</strong> — David Rodrigo Torrico Vera &amp; Jorge Aguirre · UCB San Pablo (Santa Cruz, Bolivia)
       </div>
       <div class="font-mono">SIS-131 Arquitectura de Computadoras · Ing. Paulo César Loayza Carrasco</div>
     </div>
@@ -603,9 +601,6 @@
   </div>
 
   <script>
-    // =========================================================================
-    // 1. LIVE 4-PHASE CPU BUS INSPECTOR DATA
-    // =========================================================================
     const CPU_PHASES = [
       {
         code: "T1 · FETCH",
@@ -654,14 +649,11 @@
     ];
     const ALL_SIGNALS = ["En_PC", "Ld_MAR", "Mem_R", "Mem_W", "Ld_MDR", "Ld_IR", "En_IR", "Inc_PC", "En_AX", "Ld_AX", "En_BX", "En_ALU", "En_KBD", "Ld_LCD"];
 
-    // =========================================================================
-    // 2. INTERACTIVE TECHNICAL SPECS TABS
-    // =========================================================================
     const SPEC_TABS = [
       {
         id: "mem",
         es: "Mapa de Memoria (512B / 256B)", en: "Memory Map (512B / 256B)",
-        render: (lang) => `
+        render: () => `
           <div class="grid md:grid-cols-3 gap-4 text-xs">
             <div class="bg-ivory p-4 rounded-xl border border-borderSoft">
               <div class="font-mono font-bold text-tealLab mb-1">CACHÉ HARVARD + L2</div>
@@ -737,10 +729,6 @@
       }
     ];
 
-    // =========================================================================
-    // 3. 16 VIDEO CAPSULES: 8 OFFICIAL RUBRIC PAIRS × (THEORY + PRACTICE)
-    // Pegar solo el ID de YouTube (ej. "dQw4w9WgXcQ") en cada youtubeId
-    // =========================================================================
     const VIDEO_MODULES = [
       {
         id: 1, owner: "David",
@@ -748,12 +736,12 @@
         en: { shortTitle: "Pair 1", topic: "Von Neumann & Cycle" },
         capsules: [
           {
-            pair: 1, num: 1, kind: "theory", youtubeId: "",
+            pair: 1, num: 1, kind: "theory", youtubeId: "PiqqGvMlpNI",
             es: { title: "Modelo Von Neumann, Registros y Ciclo Canónico", desc: "Registros AX–DX, PC, IR, MAR, MDR, Flags y descomposición de Fetch, Decode, Execute y Store." },
             en: { title: "Von Neumann Model, Registers & Canonical Cycle", desc: "AX–DX, PC, IR, MAR, MDR, Flags, and breakdown of Fetch, Decode, Execute, and Store." }
           },
           {
-            pair: 1, num: 2, kind: "practice", youtubeId: "",
+            pair: 1, num: 2, kind: "practice", youtubeId: "QJfzIlmAj7Q",
             es: { title: "Ejecución Aritmética Paso a Paso en el Simulador", desc: "Demostración en vivo de una instrucción aritmética visualizando el flujo del PC, IR, ALU y registros." },
             en: { title: "Step-by-Step Arithmetic Execution in the Simulator", desc: "Live simulator demo of an arithmetic instruction tracing PC, IR, ALU, and register updates." }
           }
@@ -765,12 +753,12 @@
         en: { shortTitle: "Pair 2", topic: "Buses & High-Z" },
         capsules: [
           {
-            pair: 2, num: 3, kind: "theory", youtubeId: "",
-            es: { title: "Buses del Sistema, Buffers Tri-Estado y Micro-palabra", desc: "Interconexión por buses (Datos, Dirección, Control), alta impedancia (High-Z) y micro-palabra." },
-            en: { title: "System Buses, Tri-State Buffers & Control Word", desc: "Data, Address, and Control bus interconnection, High-Z isolation, and the control word." }
+            pair: 2, num: 3, kind: "theory", youtubeId: "JadHBUQelTs",
+            es: { title: "Buses del Sistema, Buffers Tri-Estado y Micro-palabra", desc: "Interconexión por buses (Datos, Dirección, Control), alta impedancia (High-Z) y micro-palabra de 19 señales." },
+            en: { title: "System Buses, Tri-State Buffers & Control Word", desc: "Data, Address, and Control bus interconnection, High-Z isolation, and the 19-bit control word." }
           },
           {
-            pair: 2, num: 4, kind: "practice", youtubeId: "",
+            pair: 2, num: 4, kind: "practice", youtubeId: "KqKLMlZ2-_4",
             es: { title: "Animación de Buses, High-Z y Micro-palabra en Vivo", desc: "Verificación en el simulador de transferencias Origen ➔ Destino, buffers activos vs. High-Z." },
             en: { title: "Live Bus Transfers, High-Z & Control Word Demo", desc: "Verifying Source ➔ Destination bus transfers, active buffers vs. High-Z, and control signals." }
           }
@@ -782,12 +770,12 @@
         en: { shortTitle: "Pair 3", topic: "L1I / L1D / L2 Cache" },
         capsules: [
           {
-            pair: 3, num: 5, kind: "theory", youtubeId: "",
+            pair: 3, num: 5, kind: "theory", youtubeId: "MMnC29pHGHE",
             es: { title: "Jerarquía de Caché Multinivel (L1I, L1D y L2)", desc: "Localidad temporal y espacial, cachés separadas L1I (8B) / L1D (8B) y L2 unificada (32B)." },
             en: { title: "Multilevel Cache Hierarchy (L1I, L1D & L2)", desc: "Temporal and spatial locality, split L1I (8B) / L1D (8B) caches, and unified L2 (32B)." }
           },
           {
-            pair: 3, num: 6, kind: "practice", youtubeId: "",
+            pair: 3, num: 6, kind: "practice", youtubeId: "Wq8hgVJUgaE",
             es: { title: "Ejecución de Bucle: Miss, Recarga, Hits y Hit Rate", desc: "Ejecución en vivo evidenciando el primer Miss, recarga de bloques, Hits sucesivos y Hit Rate." },
             en: { title: "Loop Execution: Miss, Block Refill, Hits & Hit Rate", desc: "Live loop run showing the initial Miss, block fetch, subsequent Hits, and Hit Rate tracking." }
           }
@@ -799,12 +787,12 @@
         en: { shortTitle: "Pair 4", topic: "Virtual Memory & Swap" },
         capsules: [
           {
-            pair: 4, num: 7, kind: "theory", youtubeId: "",
+            pair: 4, num: 7, kind: "theory", youtubeId: "Sjo5A65roGw",
             es: { title: "Memoria Física vs. Virtual y Fallo de Página", desc: "16 páginas de 32B vs. 8 marcos de 32B, Tabla de Marcos (bits P, Dirty) y Swap en disco." },
             en: { title: "Physical vs. Virtual Memory & Page Faults", desc: "16 pages (32B) vs. 8 frames (32B), Frame Table (P & Dirty bits), and disk Swap." }
           },
           {
-            pair: 4, num: 8, kind: "practice", youtubeId: "",
+            pair: 4, num: 8, kind: "practice", youtubeId: "o9R1rIfNqys",
             es: { title: "Provocación de Page Fault, Write-Back y Recarga", desc: "Animación de interrupción por Page Fault, desalojo de página víctima a Swap y recarga en RAM." },
             en: { title: "Triggering a Page Fault, Write-Back & RAM Reload", desc: "Live Page Fault interruption, victim page write-back to Swap, and frame reload into RAM." }
           }
@@ -816,12 +804,12 @@
         en: { shortTitle: "Pair 5", topic: "I/O Peripherals (LCD)" },
         capsules: [
           {
-            pair: 5, num: 9, kind: "theory", youtubeId: "",
+            pair: 5, num: 9, kind: "theory", youtubeId: "bfUYQh7PtA8",
             es: { title: "E/S Mapeada en Memoria: Teclado FIFO y LCD 8x1", desc: "Colas circulares de teclado (F0h-F7h), buffer de video VRAM (F8h-FFh) e instrucciones IN/OUT." },
             en: { title: "Memory-Mapped I/O: FIFO Keyboard & 8x1 LCD", desc: "Keyboard ring buffer (F0h-F7h), LCD video buffer (F8h-FFh), and IN/OUT instructions." }
           },
           {
-            pair: 5, num: 10, kind: "practice", youtubeId: "",
+            pair: 5, num: 10, kind: "practice", youtubeId: "_yG6ZN5ZCzQ",
             es: { title: "Ingreso por Teclado Virtual y Proyección en LCD", desc: "Demostración en vivo escribiendo en el teclado virtual, cola en RAM y salida en el LCD 8x1." },
             en: { title: "Virtual Keyboard Input & 8x1 LCD Output Demo", desc: "Live typing into the virtual keyboard, RAM queue buffering, and rendering on the 8x1 LCD." }
           }
@@ -833,12 +821,12 @@
         en: { shortTitle: "Pair 6", topic: "ISA & CRUD Editor" },
         capsules: [
           {
-            pair: 6, num: 11, kind: "theory", youtubeId: "",
+            pair: 6, num: 11, kind: "theory", youtubeId: "Wtc-Ou4ciQ0",
             es: { title: "Diseño de la ISA y Gestión de Programas CRUD", desc: "Traducción de mnemónicos a código máquina (2 pasadas) y persistencia en Catalogo_Programas." },
             en: { title: "8-Bit ISA Design & Persistent CRUD Management", desc: "2-pass mnemonic-to-machine-code assembly and persistent storage in Catalogo_Programas." }
           },
           {
-            pair: 6, num: 12, kind: "practice", youtubeId: "",
+            pair: 6, num: 12, kind: "practice", youtubeId: "oqQS-1FTl7M",
             es: { title: "Editor CRUD en Acción: Crear, Editar, Borrar y Correr", desc: "Demostración completa creando un programa nuevo, editándolo, guardándolo, borrándolo y ejecutándolo." },
             en: { title: "CRUD Editor Live: Create, Edit, Delete & Run", desc: "Full live walkthrough creating, editing, saving, deleting, and executing an assembly program." }
           }
@@ -850,12 +838,12 @@
         en: { shortTitle: "Pair 7", topic: "Kanban & Gitflow" },
         capsules: [
           {
-            pair: 7, num: 13, kind: "theory", youtubeId: "",
+            pair: 7, num: 13, kind: "theory", youtubeId: "qw4CC8AHD6I",
             es: { title: "Metodologías Ágiles: Kanban y Gitflow en Ingeniería", desc: "Fundamentos de Kanban (WIP, flujo continuo) y Gitflow (main, develop, feature, PRs y code review)." },
             en: { title: "Agile Methodologies: Kanban & Gitflow in Engineering", desc: "Kanban fundamentals (WIP limits, continuous flow) and Gitflow (main, develop, feature, PRs)." }
           },
           {
-            pair: 7, num: 14, kind: "practice", youtubeId: "",
+            pair: 7, num: 14, kind: "practice", youtubeId: "s0wmwZsy8tU",
             es: { title: "Demo en Vivo: GitHub Projects y Terminal Git", desc: "Recorrido por el tablero Kanban, tarjetas técnicas, ramas feature por alumno, PRs y merges." },
             en: { title: "Live Demo: GitHub Projects & Git Terminal", desc: "Walkthrough of the Kanban board, issue tracking, per-student feature branches, PRs, and merges." }
           }
@@ -867,12 +855,12 @@
         en: { shortTitle: "Pair 8", topic: "Quantum Computing" },
         capsules: [
           {
-            pair: 8, num: 15, kind: "theory", youtubeId: "",
+            pair: 8, num: 15, kind: "theory", youtubeId: "bjxTBWc95qc",
             es: { title: "Qubits, Superposición, Entrelazamiento y Criogenia", desc: "Compuertas H y CNOT, Estado de Bell, decoherencia (T₁/T₂) y refrigeración por dilución a 15 mK." },
             en: { title: "Qubits, Superposition, Entanglement & Cryogenics", desc: "H and CNOT gates, Bell State, decoherence (T₁/T₂), and 15 mK dilution refrigeration." }
           },
           {
-            pair: 8, num: 16, kind: "practice", youtubeId: "",
+            pair: 8, num: 16, kind: "practice", youtubeId: "WJzWe_pL5K0",
             es: { title: "Ejecución en Python con Qiskit y AerSimulator", desc: "Corrida del script bell_state_simulator.py, circuito cuántico y análisis del histograma de 1024 shots." },
             en: { title: "Running Python Qiskit & AerSimulator Live", desc: "Executing bell_state_simulator.py, rendering the circuit, and analyzing the 1024-shot histogram." }
           }
@@ -880,9 +868,6 @@
       }
     ];
 
-    // =========================================================================
-    // 4. CRYOGENIC DILUTION REFRIGERATOR STAGES
-    // =========================================================================
     const CRYO_STAGES = [
       {
         temp: "~50 K",
@@ -918,12 +903,12 @@
         nav_arch: "Arquitectura", nav_videos: "16 Cápsulas", nav_quantum: "Lab Cuántico", nav_team: "Equipo", nav_docs: "Recursos",
         hero_badge: "REGALO COMUNITARIO · EXAMEN FINAL SIS-131",
         hero_title_1: "Simulador CPU de 8 Bits y ", hero_title_2: "Arquitectura Híbrida Cuántica",
-        hero_desc: "Plataforma educativa abierta desarrollada por el Equipo Lacanasso: procesador Von Neumann de 8 bits en Google Apps Script con 4 buses tri-estado (High-Z), caché Harvard L1/L2, memoria virtual paginada, editor ensamblador CRUD y simulación del Estado de Bell |Φ⁺⟩ en Qiskit.",
+        hero_desc: "Plataforma educativa abierta desarrollada por el Equipo Lacanazzo: procesador Von Neumann de 8 bits en Google Apps Script con 4 buses tri-estado (High-Z), caché Harvard L1/L2, memoria virtual paginada, editor ensamblador CRUD y simulación del Estado de Bell |Φ⁺⟩ en Qiskit.",
         btn_simulator: "Abrir Simulador (Google Sheets)", btn_github: "Repositorio GitHub", btn_kanban: "Tablero Kanban ↗",
         sim_sub: "Prueba el ciclo de instrucción ADD AX, BX y los estados [High-Z]", btn_step_mini: "STEP ➔",
         cw_label: "MICRO-PALABRA DE CONTROL (SEÑALES ACTIVAS vs HIGH-Z)",
         arch_kicker: "INGENIERÍA DEL SISTEMA", arch_title: "Arquitectura del Procesador de 8 Bits",
-        card1_t: "Depuración Visual en Vivo", card1_d: "Flujo Origen ➔ Destino en los 4 buses, micro-palabra de 18 señales y aislamiento estricto [High-Z] evitando colisiones eléctricas.",
+        card1_t: "Depuración Visual en Vivo", card1_d: "Flujo Origen ➔ Destino en los 4 buses, micro-palabra de 19 señales y aislamiento estricto [High-Z] evitando colisiones eléctricas.",
         card2_t: "Editor Ensamblador Persistente", card2_d: "Ensamblador de 2 pasadas con catálogo CRUD completo en Catalogo_Programas (Crear, Editar, Borrar con confirmación YES/NO y Ejecutar).",
         card3_t: "Jerarquía y Memoria Virtual", card3_d: "Caché Harvard L1I (8B) / L1D (8B), L2 Unificada (32B), 256B RAM física, 512B Swap virtual, Page Faults con Write-Back y Modo Turbo.",
         card4_t: "Entrelazamiento Cuántico", card4_d: "Simulación del Estado de Bell |Φ⁺⟩ en Qiskit AerSimulator (1024 shots) contrastada con arquitectura Von Neumann y refrigeración a 15 mK.",
@@ -957,12 +942,12 @@
         nav_arch: "Architecture", nav_videos: "16 Capsules", nav_quantum: "Quantum Lab", nav_team: "Team", nav_docs: "Resources",
         hero_badge: "OPEN COMMUNITY GIFT · SIS-131 FINAL EXAM",
         hero_title_1: "8-Bit CPU Simulator & ", hero_title_2: "Hybrid Quantum Architecture",
-        hero_desc: "Open educational platform built by Team Lacanasso: an 8-bit Von Neumann CPU in Google Apps Script featuring 4 tri-state buses (High-Z), Harvard L1/L2 cache, paged virtual memory, a persistent CRUD assembler IDE, and Bell State |Φ⁺⟩ simulation in Qiskit.",
+        hero_desc: "Open educational platform built by Team Lacanazzo: an 8-bit Von Neumann CPU in Google Apps Script featuring 4 tri-state buses (High-Z), Harvard L1/L2 cache, paged virtual memory, a persistent CRUD assembler IDE, and Bell State |Φ⁺⟩ simulation in Qiskit.",
         btn_simulator: "Open Simulator (Google Sheets)", btn_github: "GitHub Repository", btn_kanban: "Kanban Board ↗",
         sim_sub: "Step through ADD AX, BX execution and live [High-Z] bus states", btn_step_mini: "STEP ➔",
         cw_label: "CONTROL MICRO-WORD (ACTIVE SIGNALS vs HIGH-Z)",
         arch_kicker: "SYSTEM ENGINEERING", arch_title: "8-Bit Processor Architecture",
-        card1_t: "Real-Time Visual Debugging", card1_d: "Simultaneous Source ➔ Destination flow across all 4 buses, 18-signal control word, and strict [High-Z] electrical isolation.",
+        card1_t: "Real-Time Visual Debugging", card1_d: "Simultaneous Source ➔ Destination flow across all 4 buses, 19-signal control word, and strict [High-Z] electrical isolation.",
         card2_t: "Persistent Assembler IDE", card2_d: "2-pass assembler with full CRUD catalog in Catalogo_Programas (Create, Edit, Delete with YES/NO confirmation, and Run).",
         card3_t: "Cache & Virtual Memory", card3_d: "Harvard L1I (8B) / L1D (8B), Unified L2 (32B), 256B physical RAM, 512B virtual Swap, Page Faults with Write-Back, and Turbo Mode.",
         card4_t: "Quantum Entanglement", card4_d: "Bell State |Φ⁺⟩ simulation in Qiskit AerSimulator (1024 shots) contrasted against Von Neumann architecture and 15 mK cooling.",
@@ -992,7 +977,6 @@
       }
     };
 
-    // STATE
     let currentLang = "es";
     let cpuPhaseIdx = 0;
     let activeSpecId = "mem";
@@ -1003,9 +987,6 @@
     let tempMode = "cryo";
     let activeCryoIdx = 4;
 
-    // =========================================================================
-    // LANGUAGE SWITCHER
-    // =========================================================================
     function setLang(lang) {
       currentLang = lang;
       document.documentElement.lang = lang;
@@ -1033,31 +1014,18 @@
       renderCryoExplorer();
     }
 
-    // =========================================================================
-    // LIVE 4-PHASE CPU BUS INSPECTOR
-    // =========================================================================
-    function setCpuPhase(idx) {
-      cpuPhaseIdx = idx;
-      renderCpuInspector();
-    }
-    function nextCpuPhase() {
-      cpuPhaseIdx = (cpuPhaseIdx + 1) % CPU_PHASES.length;
-      renderCpuInspector();
-    }
+    function setCpuPhase(idx) { cpuPhaseIdx = idx; renderCpuInspector(); }
+    function nextCpuPhase() { cpuPhaseIdx = (cpuPhaseIdx + 1) % CPU_PHASES.length; renderCpuInspector(); }
     function renderCpuInspector() {
       const p = CPU_PHASES[cpuPhaseIdx];
       document.getElementById("cw-phase-tag").textContent = p.code;
-
-      const tabs = document.getElementById("cpu-phase-tabs");
-      tabs.innerHTML = CPU_PHASES.map((ph, i) => `
+      document.getElementById("cpu-phase-tabs").innerHTML = CPU_PHASES.map((ph, i) => `
         <button onclick="setCpuPhase(${i})" class="py-1.5 rounded-lg text-[11px] font-bold border transition ${
           i === cpuPhaseIdx
             ? "bg-tealLab text-white border-emerald-400"
             : "bg-slateInk text-slate-400 border-slate-700 hover:text-white"
         }">${ph[currentLang]}</button>`).join("");
-
-      const rows = document.getElementById("cpu-bus-rows");
-      rows.innerHTML = p.buses.map(b => `
+      document.getElementById("cpu-bus-rows").innerHTML = p.buses.map(b => `
         <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border ${
           b.active
             ? "bg-tealLab/15 border-tealLab/60 text-white"
@@ -1066,24 +1034,15 @@
           <span class="font-bold text-[10px] ${b.active ? "text-emerald-300" : "text-slate-500"}">BUS ${b.name}</span>
           <span class="text-[11px] truncate ${b.active ? "text-white font-semibold" : "text-slate-500"}">${b.val}</span>
         </div>`).join("");
-
-      const cw = document.getElementById("cpu-control-word");
-      cw.innerHTML = ALL_SIGNALS.map(sig => {
+      document.getElementById("cpu-control-word").innerHTML = ALL_SIGNALS.map(sig => {
         const on = p.signals.includes(sig);
         return `<span class="px-2 py-0.5 rounded border text-[10px] font-bold transition ${on ? "signal-on" : "signal-off"}">${sig}</span>`;
       }).join("");
     }
 
-    // =========================================================================
-    // TECHNICAL SPECS TABS
-    // =========================================================================
-    function selectSpecTab(id) {
-      activeSpecId = id;
-      renderSpecTabs();
-    }
+    function selectSpecTab(id) { activeSpecId = id; renderSpecTabs(); }
     function renderSpecTabs() {
-      const tabBar = document.getElementById("spec-tabs");
-      tabBar.innerHTML = SPEC_TABS.map(t => `
+      document.getElementById("spec-tabs").innerHTML = SPEC_TABS.map(t => `
         <button onclick="selectSpecTab('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition ${
           t.id === activeSpecId ? "bg-ink text-white" : "bg-white text-slate-600 border border-borderSoft hover:text-ink"
         }">${t[currentLang]}</button>`).join("");
@@ -1091,18 +1050,8 @@
       document.getElementById("spec-content").innerHTML = current.render(currentLang);
     }
 
-    // =========================================================================
-    // VIDEO THEATER (8 PAIRS × 2 CAPSULES = 16 VIDEOS)
-    // =========================================================================
-    function selectModule(modIdx) {
-      activeModIdx = modIdx;
-      activeCapIdx = 0;
-      renderVideoModuleUI();
-    }
-    function selectCapsuleInModule(capIdx) {
-      activeCapIdx = capIdx;
-      renderVideoModuleUI();
-    }
+    function selectModule(modIdx) { activeModIdx = modIdx; activeCapIdx = 0; renderVideoModuleUI(); }
+    function selectCapsuleInModule(capIdx) { activeCapIdx = capIdx; renderVideoModuleUI(); }
     function renderVideoModuleUI() {
       const tabsEl = document.getElementById("module-tabs");
       tabsEl.innerHTML = "";
@@ -1181,8 +1130,8 @@
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
       } else {
         const msg = currentLang === "es"
-          ? `Cápsula #${cap.num} de 16 lista para incrustar (pegar YouTube ID en VIDEO_MODULES)`
-          : `Capsule #${cap.num} of 16 ready for embed (paste YouTube ID in VIDEO_MODULES)`;
+          ? `Cápsula #${cap.num} de 16 lista para incrustar`
+          : `Capsule #${cap.num} of 16 ready for embed`;
         container.innerHTML = `
           <div class="w-full h-full flex flex-col items-center justify-center text-center p-8 bg-gradient-to-br from-ink to-slateInk">
             <div class="w-14 h-14 rounded-2xl bg-tealLab/20 border border-tealLab/40 flex items-center justify-center text-emerald-300 text-2xl mb-4">▶</div>
@@ -1193,20 +1142,13 @@
       }
     }
 
-    // =========================================================================
-    // INTERACTIVE QUANTUM SIMULATOR
-    // =========================================================================
     function toggleGate(gate) {
       if (gate === "H") gateH = !gateH;
       if (gate === "CX") gateCX = !gateCX;
       updateQuantumControlsUI();
       runInteractiveQuantum();
     }
-    function setTempMode(mode) {
-      tempMode = mode;
-      updateQuantumControlsUI();
-      runInteractiveQuantum();
-    }
+    function setTempMode(mode) { tempMode = mode; updateQuantumControlsUI(); runInteractiveQuantum(); }
     function updateQuantumControlsUI() {
       const btnH = document.getElementById("btn-gate-h");
       const badgeH = document.getElementById("badge-h");
@@ -1256,10 +1198,7 @@
     function sampleOneState(probs) {
       const r = Math.random();
       let acc = 0;
-      for (const s of ["00", "01", "10", "11"]) {
-        acc += probs[s];
-        if (r <= acc) return s;
-      }
+      for (const s of ["00", "01", "10", "11"]) { acc += probs[s]; if (r <= acc) return s; }
       return "11";
     }
     function runInteractiveQuantum() {
@@ -1310,13 +1249,7 @@
       out.className = (res === "00" || res === "11") ? "font-bold text-tealLab" : "font-bold text-terracotta";
     }
 
-    // =========================================================================
-    // CRYOGENIC EXPLORER & BUILT-IN DOCUMENT / CODE MODAL (ZERO 404)
-    // =========================================================================
-    function selectCryoStage(idx) {
-      activeCryoIdx = idx;
-      renderCryoExplorer();
-    }
+    function selectCryoStage(idx) { activeCryoIdx = idx; renderCryoExplorer(); }
     function renderCryoExplorer() {
       const btnWrap = document.getElementById("cryo-stage-buttons");
       btnWrap.innerHTML = "";
@@ -1351,7 +1284,7 @@
           <p><strong>1. Fundamentos Criogénicos:</strong> Los qubits superconductores (Transmon) operan en microondas (~4–6 GHz). A 300 K, el ruido térmico k<sub>B</sub>T supera la brecha energética ℏω y destruye el estado en nanosegundos. El refrigerador de dilución ³He/⁴He enfría la QPU hasta <strong>10–15 mK</strong> (más frío que el espacio interestelar ~2.7 K).</p>
           <p><strong>2. Decoherencia (T₁ y T₂):</strong> <strong>T₁</strong> mide el tiempo de relajación térmica (|1⟩ → |0⟩) y <strong>T₂</strong> mide cuánto tiempo se conserva la fase relativa en una superposición como |Φ⁺⟩ = (|00⟩ + |11⟩)/√2.</p>
           <p><strong>3. Pila Híbrida:</strong> La CPU clásica compila el circuito (Qiskit <em>transpiler</em>), la electrónica FPGA/Cryo-CMOS genera pulsos de microondas hacia la QPU a 15 mK y demodula la lectura en bits clásicos para cerrar el bucle iterativo.</p>
-          <p><strong>4. Puente con Lacanasso:</strong> Contrasta nuestro CPU Von Neumann determinista de 8 bits (buses y High-Z) con la computación probabilística unitaria (1024 shots en AerSimulator).</p>
+          <p><strong>4. Puente con Lacanazzo:</strong> Contrasta nuestro CPU Von Neumann determinista de 8 bits (buses y High-Z) con la computación probabilística unitaria (1024 shots en AerSimulator).</p>
           <div class="pt-2"><a href="https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2/tree/develop/docs" target="_blank" rel="noopener" class="font-mono text-xs font-bold text-tealLab hover:underline">Abrir carpeta docs/ en GitHub ↗</a></div>
         ` : `
           <p><strong>1. Cryogenic Fundamentals:</strong> Superconducting qubits (Transmons) operate at microwave frequencies (~4–6 GHz). At 300 K, ambient thermal noise k<sub>B</sub>T overwhelms ℏω and destroys coherence in nanoseconds. A ³He/⁴He dilution refrigerator cools the QPU down to <strong>10–15 mK</strong> (colder than interstellar space ~2.7 K).</p>
@@ -1385,21 +1318,13 @@ counts = simulator.run(compiled, shots=1024).result().get_counts(compiled)
       }
       modal.classList.remove("hidden");
     }
-    function closeDocModal() {
-      document.getElementById("doc-modal").classList.add("hidden");
-    }
-    function openLightbox(src) {
-      document.getElementById("lightbox-img").src = src;
-      document.getElementById("lightbox").classList.remove("hidden");
-    }
-    function closeLightbox() {
-      document.getElementById("lightbox").classList.add("hidden");
-    }
+    function closeDocModal() { document.getElementById("doc-modal").classList.add("hidden"); }
+    function openLightbox(src) { document.getElementById("lightbox-img").src = src; document.getElementById("lightbox").classList.remove("hidden"); }
+    function closeLightbox() { document.getElementById("lightbox").classList.add("hidden"); }
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") { closeDocModal(); closeLightbox(); }
     });
 
-    // INIT
     setLang("es");
   </script>
 </body>
