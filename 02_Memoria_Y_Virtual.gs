@@ -1,390 +1,322 @@
 /**
  * ============================================================================
- * ARCHIVO 02 / FILE 02: 02_Memoria_Y_Virtual.gs
+ * ARCHIVO 02 / FILE 02: 02_Memoria_Y_Virtual.gs (SYNC SHEETS + GIT v2.2)
  * PROYECTO / PROJECT: Simulador CPU 8-Bits Von Neumann — Equipo Lacanazzo (UCB)
  * RESPONSABLE / OWNER: Jorge Aguirre (@jorgeagch)
  * ALCANCE / SCOPE:
- *   - T05: RAM Física de 256 Bytes (8 Marcos × 32B, 0x00–0xFF).
- *   - T06: Memoria Virtual / Swap de 512 Bytes (16 Páginas × 32B, 0x000–0x1FF).
- *   - T07: Unidad de Gestión de Memoria (MMU) y Tabla de Marcos (16 entradas).
- *   - T08: Manejo de Page Faults (FIFO/LRU) con Write-Back por Dirty Bit.
- *   - T38: Auditoría de estabilidad, validación de límites y control de velocidad.
+ *   - T05: RAM Física 256B (8 Marcos × 32B, 0x00–0xFF).
+ *   - T06: Memoria Virtual / Swap 512B (16 Páginas × 32B, 0x000–0x1FF) + Bitácora Swap.
+ *   - T07: MMU y Tabla de Marcos (16 entradas, protección de código activo y Marco 7 E/S).
+ *   - T08: Page Fault con reemplazo FIFO/LRU y Write-Back por lotes (2×16).
+ *   - T38: Auditoría de estabilidad, ValidateMemoryBounds y SetExecutionSpeed.
  * ============================================================================
  */
 
-const NUM_FRAMES = 8;
-const FRAME_SIZE = 32;
-const NUM_PAGES = 16;
-const PAGE_SIZE = 32;
-
-/**
- * Resuelve el nombre oficial de la hoja de Memoria Virtual sincronizado con UI_CONFIG.
- * Resolves the virtual memory sheet name consistently with UI_CONFIG.
- */
-function getVirtualSheetName() {
-  return (typeof UI_CONFIG !== "undefined" && UI_CONFIG.SHEETS && UI_CONFIG.SHEETS.VIRTUAL)
-    ? UI_CONFIG.SHEETS.VIRTUAL
-    : "Memoria_Virtual_Swap";
-}
-
-// ============================================================================
-// TAREA 05 & 06: DESCOMPOSICIÓN DE DIRECCIONES Y ACCESO A RAM / SWAP
-// ADDRESS DECOMPOSITION & PHYSICAL RAM / VIRTUAL SWAP ACCESS
-// ============================================================================
-
-/**
- * Descompone una dirección física de 8 bits (00h–FFh) en Marco (PFN: 0–7) y Offset (0–31).
- * Splits an 8-bit physical address into Frame Number (PFN 0–7) and Byte Offset (0–31).
- * @param {number} physicalAddress Dirección física (0x00–0xFF).
- * @returns {{frame: number, offset: number}}
- */
-function getFrameAndOffset(physicalAddress) {
-  const addr = (Number(physicalAddress) || 0) & 0xFF;
-  return {
-    frame: Math.floor(addr / FRAME_SIZE),
-    offset: addr % FRAME_SIZE
-  };
-}
-
-/**
- * Descompone una dirección virtual de 9 bits (000h–1FFh) en Página Virtual (VPN: 0–15) y Offset (0–31).
- * Splits a 9-bit virtual address into Virtual Page Number (VPN 0–15) and Byte Offset (0–31).
- * @param {number} vAddress Dirección virtual (0x000–0x1FF).
- * @returns {{vpn: number, offset: number}}
- */
-function getVirtualPageAndOffset(vAddress) {
-  const vAddr = (Number(vAddress) || 0) & 0x1FF;
-  return {
-    vpn: Math.floor(vAddr / PAGE_SIZE),
-    offset: vAddr % PAGE_SIZE
-  };
-}
-
-/**
- * Lee un byte directo de la matriz de RAM Física (256B) en Hoja 1.
- * Reads a single raw byte from the Physical RAM grid (256B) in the main sheet.
- */
-function RawRAMRead(physicalAddress) {
-  ValidateMemoryBounds(physicalAddress, false);
+/** Lee un byte directo de RAM Física (00h–FFh) / Reads a raw byte from Physical RAM. */
+function RawRAMRead(physAddr) {
   const sheet = getSheet(UI_CONFIG.SHEETS.MAIN);
   if (!sheet) return 0;
-  const addr = (Number(physicalAddress) || 0) & 0xFF;
+  const addr = (Number(physAddr) || 0) & 0xFF;
   const row = UI_CONFIG.RAM.ROW_OFFSET + Math.floor(addr / 16);
   const col = UI_CONFIG.RAM.COL_OFFSET + (addr % 16);
   return parseHex(sheet.getRange(row, col).getValue()) & 0xFF;
 }
 
-/**
- * Escribe un byte en la matriz de RAM Física (256B) con pulso visual opcional.
- * Writes a raw byte into Physical RAM (256B) with optional visual highlight pulse.
- */
-function RawRAMWrite(physicalAddress, byteValue, pulseColor) {
-  ValidateMemoryBounds(physicalAddress, false);
+/** Escribe un byte en RAM Física (00h–FFh) con pulso visual opcional / Writes a byte to Physical RAM. */
+function RawRAMWrite(physAddr, value, highlightColor) {
   const sheet = getSheet(UI_CONFIG.SHEETS.MAIN);
   if (!sheet) return;
-  const addr = (Number(physicalAddress) || 0) & 0xFF;
-  const val = (Number(byteValue) || 0) & 0xFF;
+  const addr = (Number(physAddr) || 0) & 0xFF;
   const row = UI_CONFIG.RAM.ROW_OFFSET + Math.floor(addr / 16);
   const col = UI_CONFIG.RAM.COL_OFFSET + (addr % 16);
   const cell = sheet.getRange(row, col);
+  const prevBg = cell.getBackground();
   cell.setNumberFormat("@");
-  cell.setValue(toHex2(val));
-  if (pulseColor) {
-    HighlightRAMCell(addr, pulseColor);
+  cell.setValue(toHex2(value));
+  if (highlightColor && !TURBO_MODE && getAnimDelay() > 0) {
+    cell.setBackground(highlightColor);
+    SmartWait(Math.floor(getAnimDelay() * 0.5));
+    cell.setBackground(prevBg);
   }
 }
 
-/**
- * Ilumina temporalmente una celda de RAM física durante lectura o escritura.
- * Temporarily highlights a physical RAM cell during read or write access.
- */
-function HighlightRAMCell(physicalAddress, color) {
+/** Resalta brevemente una celda de RAM física / Briefly pulses a Physical RAM cell. */
+function HighlightRAMCell(physAddr, color) {
   if (TURBO_MODE || getAnimDelay() <= 0) return;
   const sheet = getSheet(UI_CONFIG.SHEETS.MAIN);
   if (!sheet) return;
-  const addr = (Number(physicalAddress) || 0) & 0xFF;
+  const addr = (Number(physAddr) || 0) & 0xFF;
   const row = UI_CONFIG.RAM.ROW_OFFSET + Math.floor(addr / 16);
   const col = UI_CONFIG.RAM.COL_OFFSET + (addr % 16);
   const cell = sheet.getRange(row, col);
   const prevBg = cell.getBackground();
   cell.setBackground(color || UI_CONFIG.COLORS.READ_PULSE);
-  SmartWait(Math.floor(getAnimDelay() * 0.45));
+  SmartWait(Math.floor(getAnimDelay() * 0.5));
   cell.setBackground(prevBg);
 }
 
-/**
- * Lee un byte directo del espacio de Memoria Virtual / Swap (512B).
- * Reads a raw byte from the 512B Virtual Memory / Swap grid.
- */
-function RawVirtualReadByte(virtualAddress) {
-  ValidateMemoryBounds(virtualAddress, true);
-  const vSheet = getSheet(getVirtualSheetName());
+/** Lee un byte de Memoria Virtual / Swap (000h–1FFh) / Reads a byte from Virtual Swap. */
+function RawVirtualReadByte(vAddr) {
+  const vSheet = getSheet(UI_CONFIG.SHEETS.VIRTUAL);
   if (!vSheet) return 0;
-  const vAddr = (Number(virtualAddress) || 0) & 0x1FF;
-  const row = UI_CONFIG.VIRTUAL_SWAP.ROW_OFFSET + Math.floor(vAddr / 16);
-  const col = UI_CONFIG.VIRTUAL_SWAP.COL_OFFSET + (vAddr % 16);
+  const addr = (Number(vAddr) || 0) & 0x1FF;
+  const row = UI_CONFIG.VIRTUAL_SWAP.ROW_OFFSET + Math.floor(addr / 16);
+  const col = UI_CONFIG.VIRTUAL_SWAP.COL_OFFSET + (addr % 16);
   return parseHex(vSheet.getRange(row, col).getValue()) & 0xFF;
 }
 
-/**
- * Escribe un byte en el espacio de Memoria Virtual / Swap (512B).
- * Writes a raw byte into the 512B Virtual Memory / Swap grid.
- */
-function RawVirtualWriteByte(virtualAddress, byteValue) {
-  ValidateMemoryBounds(virtualAddress, true);
-  const vSheet = getSheet(getVirtualSheetName());
+/** Escribe un byte en Memoria Virtual / Swap (000h–1FFh) / Writes a byte to Virtual Swap. */
+function RawVirtualWriteByte(vAddr, value) {
+  const vSheet = getSheet(UI_CONFIG.SHEETS.VIRTUAL);
   if (!vSheet) return;
-  const vAddr = (Number(virtualAddress) || 0) & 0x1FF;
-  const val = (Number(byteValue) || 0) & 0xFF;
-  const row = UI_CONFIG.VIRTUAL_SWAP.ROW_OFFSET + Math.floor(vAddr / 16);
-  const col = UI_CONFIG.VIRTUAL_SWAP.COL_OFFSET + (vAddr % 16);
+  const addr = (Number(vAddr) || 0) & 0x1FF;
+  const row = UI_CONFIG.VIRTUAL_SWAP.ROW_OFFSET + Math.floor(addr / 16);
+  const col = UI_CONFIG.VIRTUAL_SWAP.COL_OFFSET + (addr % 16);
   const cell = vSheet.getRange(row, col);
   cell.setNumberFormat("@");
-  cell.setValue(toHex2(val));
+  cell.setValue(toHex2(value));
 }
 
-/**
- * Lee un bloque completo de 32 Bytes (2 filas × 16 columnas) de una página virtual en Swap.
- * Reads a full 32-byte virtual page block (2 rows × 16 cols) from the Swap sheet.
- * @param {number} vpn Número de Página Virtual (0–15).
- * @returns {number[]} Arreglo de 32 bytes (0x00–0xFF).
- */
-function ReadVirtualPageBlock(vpn) {
-  const safeVpn = Math.max(0, Math.min(Number(vpn) || 0, NUM_PAGES - 1));
-  const sheet = getSheet(getVirtualSheetName());
-  if (!sheet) return Array(PAGE_SIZE).fill(0);
-  try {
-    const startRow = UI_CONFIG.VIRTUAL_SWAP.ROW_OFFSET + safeVpn * 2;
-    const grid = sheet.getRange(startRow, UI_CONFIG.VIRTUAL_SWAP.COL_OFFSET, 2, 16).getValues();
-    return grid[0].concat(grid[1]).map(v => parseHex(v) & 0xFF);
-  } catch (err) {
-    WriteLog("❌ Error ReadVirtualPageBlock(VPN " + safeVpn + "): " + err.message);
-    return Array(PAGE_SIZE).fill(0);
+/** Registra eventos de Page-In, Evict y Write-Back en la bitácora de Memoria_Virtual_Swap. */
+function WriteSwapEventLog(eventType, vpn, pfn, dirtyStatus, detail) {
+  const vSheet = getSheet(UI_CONFIG.SHEETS.VIRTUAL);
+  if (!vSheet) return;
+  const stepStamp = PropertiesService.getDocumentProperties().getProperty("STEP_COUNTER") || "1";
+  const range = vSheet.getRange(UI_CONFIG.VIRTUAL_SWAP.SWAP_LOG_RANGE);
+  const vals = range.getValues();
+  const newRow = [`#${stepStamp}`, eventType, `VPN ${toHex2(vpn)}h`, `Marco ${pfn}`, dirtyStatus, detail];
+
+  const emptyIdx = vals.findIndex(r => r[0] === "" || r[0] === null);
+  if (emptyIdx === -1) {
+    vals.shift();
+    vals.push(newRow);
+    range.setValues(vals);
+  } else {
+    vSheet.getRange(UI_CONFIG.VIRTUAL_SWAP.SWAP_LOG_ROW_START + emptyIdx, UI_CONFIG.VIRTUAL_SWAP.SWAP_LOG_COL_START, 1, 6).setValues([newRow]);
   }
 }
 
-/**
- * Escribe un bloque completo de 32 Bytes (Write-Back) hacia una página virtual en Swap.
- * Writes a full 32-byte block back to a virtual page in Swap (Dirty Write-Back).
- */
-function WriteVirtualPageBlock(vpn, bytes32) {
-  const safeVpn = Math.max(0, Math.min(Number(vpn) || 0, NUM_PAGES - 1));
-  const sheet = getSheet(getVirtualSheetName());
-  if (!sheet || !Array.isArray(bytes32) || bytes32.length < PAGE_SIZE) return;
-  try {
-    const startRow = UI_CONFIG.VIRTUAL_SWAP.ROW_OFFSET + safeVpn * 2;
-    const row0 = bytes32.slice(0, 16).map(b => toHex2(b));
-    const row1 = bytes32.slice(16, 32).map(b => toHex2(b));
-    const rng = sheet.getRange(startRow, UI_CONFIG.VIRTUAL_SWAP.COL_OFFSET, 2, 16);
-    rng.setNumberFormat("@");
-    rng.setValues([row0, row1]);
-  } catch (err) {
-    WriteLog("❌ Error WriteVirtualPageBlock(VPN " + safeVpn + "): " + err.message);
+/** Copia por lotes (2×16) una página de 32B desde Swap hacia un Marco Físico en RAM. */
+function CopyPageVirtualToRAMFrame(vpn, pfn) {
+  const mainSheet = getSheet(UI_CONFIG.SHEETS.MAIN);
+  const vSheet = getSheet(UI_CONFIG.SHEETS.VIRTUAL);
+  if (!mainSheet || !vSheet) return;
+
+  const vStartRow = UI_CONFIG.VIRTUAL_SWAP.ROW_OFFSET + (vpn * 2);
+  const rStartRow = UI_CONFIG.RAM.ROW_OFFSET + (pfn * 2);
+
+  const pageData = vSheet.getRange(vStartRow, UI_CONFIG.VIRTUAL_SWAP.COL_OFFSET, 2, 16).getValues();
+  const ramFrameRange = mainSheet.getRange(rStartRow, UI_CONFIG.RAM.COL_OFFSET, 2, 16);
+
+  ramFrameRange.setNumberFormat("@");
+  ramFrameRange.setValues(pageData);
+  if (!TURBO_MODE && getAnimDelay() > 0) {
+    ramFrameRange.setBackground(UI_CONFIG.COLORS.READ_PULSE);
+    SmartWait(getAnimDelay());
   }
+  ramFrameRange.setBackground(pfn < 4 ? UI_CONFIG.COLORS.CODE_RAM : UI_CONFIG.COLORS.DATA_RAM);
 }
 
-// ============================================================================
-// TAREA 07 & 08: MMU, TABLA DE MARCOS Y PAGE FAULT CON WRITE-BACK (FIFO/LRU)
-// MMU, FRAME TABLE & PAGE FAULT HANDLER WITH DIRTY WRITE-BACK
-// ============================================================================
+/** Vuelca por lotes (2×16) un Marco Físico sucio (Dirty=1) hacia su página en Swap (Write-Back). */
+function CopyRAMFrameToVirtualSwap(pfn, vpn) {
+  const mainSheet = getSheet(UI_CONFIG.SHEETS.MAIN);
+  const vSheet = getSheet(UI_CONFIG.SHEETS.VIRTUAL);
+  if (!mainSheet || !vSheet) return;
 
-/** Tabla de páginas en memoria (espejo local para pruebas unitarias) / In-memory Page Table. */
-var PageTable = Array.from({ length: NUM_PAGES }, (_, vpn) => ({
-  VPN: vpn,
-  Present: vpn < NUM_FRAMES ? 1 : 0,
-  PFN: vpn < NUM_FRAMES ? vpn : -1,
-  Dirty: 0,
-  Ref: 0
-}));
+  const rStartRow = UI_CONFIG.RAM.ROW_OFFSET + (pfn * 2);
+  const vStartRow = UI_CONFIG.VIRTUAL_SWAP.ROW_OFFSET + (vpn * 2);
 
-/** Cola FIFO de marcos residentes (0..6; Marco 7 reservado para E/S) / FIFO queue for frames 0..6. */
-var fifoQueue = [0, 1, 2, 3, 4, 5, 6];
-
-/**
- * Traduce una dirección virtual de 9 bits usando la Tabla de Marcos en memoria.
- * Translates a 9-bit virtual address using the in-memory PageTable (-1 triggers Page Fault).
- */
-function TranslateAddress(virtualAddress) {
-  if (!ValidateMemoryBounds(virtualAddress, true)) return -1;
-  const { vpn, offset } = getVirtualPageAndOffset(virtualAddress);
-  const entry = PageTable[vpn];
-  if (!entry || entry.Present === 0 || entry.PFN < 0) return -1;
-  entry.Ref = 1;
-  return (entry.PFN * FRAME_SIZE) + offset;
+  const ramData = mainSheet.getRange(rStartRow, UI_CONFIG.RAM.COL_OFFSET, 2, 16).getValues();
+  const swapRange = vSheet.getRange(vStartRow, UI_CONFIG.VIRTUAL_SWAP.COL_OFFSET, 2, 16);
+  swapRange.setNumberFormat("@");
+  swapRange.setValues(ramData);
+  swapRange.setBackground(UI_CONFIG.COLORS.WRITE_PULSE);
 }
 
 /**
- * Gestiona un Fallo de Página en memoria usando FIFO y Write-Back cuando Dirty === 1.
- * Handles a Page Fault in memory using FIFO eviction and Dirty Bit Write-Back.
- */
-function HandlePageFault(vpn) {
-  const safeVpn = Math.max(0, Math.min(Number(vpn) || 0, NUM_PAGES - 1));
-  let targetFrame = -1;
-
-  // Buscar marco libre entre 0 y 6 (Marco 7 está reservado a E/S: F0h–FFh)
-  for (let i = 0; i < NUM_FRAMES - 1; i++) {
-    if (!PageTable.some(e => e.Present === 1 && e.PFN === i)) {
-      targetFrame = i;
-      break;
-    }
-  }
-
-  if (targetFrame === -1) {
-    const victima = fifoQueue.shift();
-    if (victima !== undefined && PageTable[victima]) {
-      targetFrame = PageTable[victima].PFN;
-      if (PageTable[victima].Dirty === 1) {
-        const dirtyBlock = [];
-        for (let off = 0; off < PAGE_SIZE; off++) {
-          dirtyBlock.push(RawRAMRead(targetFrame * FRAME_SIZE + off));
-        }
-        WriteVirtualPageBlock(victima, dirtyBlock);
-        WriteLog(`💾 WRITE-BACK: VPN ${toHex2(victima)}h (Dirty=1) respaldada en Swap desde Marco ${targetFrame}.`);
-      }
-      PageTable[victima].Present = 0;
-      PageTable[victima].PFN = -1;
-      PageTable[victima].Dirty = 0;
-      PageTable[victima].Ref = 0;
-    } else {
-      targetFrame = 0;
-    }
-  }
-
-  const incomingBlock = ReadVirtualPageBlock(safeVpn);
-  for (let off = 0; off < PAGE_SIZE; off++) {
-    RawRAMWrite(targetFrame * FRAME_SIZE + off, incomingBlock[off], null);
-  }
-
-  PageTable[safeVpn].Present = 1;
-  PageTable[safeVpn].PFN = targetFrame;
-  PageTable[safeVpn].Dirty = 0;
-  PageTable[safeVpn].Ref = 1;
-  fifoQueue.push(safeVpn);
-  return targetFrame;
-}
-
-/**
- * Traductor oficial MMU sincronizado con la Tabla de Marcos visual en Hoja 1 (T27:AA42).
- * Official MMU translator synchronized with the live Frame Table in Hoja 1 (T27:AA42).
- * @param {number} virtualAddress Dirección virtual de 9 bits (0x000–0x1FF).
- * @param {boolean} isWrite True si es escritura (activa Dirty Bit = 1).
- * @returns {number} Dirección física resultante (0x00–0xFF).
+ * Traductor oficial MMU (9 bits virtuales ➔ 8 bits físicos) con ruta rápida para E/S (Marco 7).
+ * Official MMU translator (9-bit virtual -> 8-bit physical) with Frame 7 I/O fast path.
  */
 function MMU_Translate(virtualAddress, isWrite) {
   ValidateMemoryBounds(virtualAddress, true);
   const sheet = getSheet(UI_CONFIG.SHEETS.MAIN);
-  const { vpn, offset } = getVirtualPageAndOffset(virtualAddress);
-  if (!sheet) return virtualAddress & 0xFF;
+  const vAddr = (Number(virtualAddress) || 0) & 0x1FF;
+  if (!sheet) return vAddr & 0xFF;
 
-  try {
-    const tableRange = sheet.getRange(UI_CONFIG.MMU.TABLE_RANGE);
-    const rows = tableRange.getValues();
+  // Ruta rápida para periféricos Memory-Mapped I/O en Marco 7 (0xF0–0xFF)
+  if (vAddr >= UI_CONFIG.RAM.KBD_BASE_ADDR && vAddr <= 0xFF) {
+    sheet.getRange(UI_CONFIG.MMU_MONITOR.VALUES_RANGE).setValues([[
+      `${toHex3(vAddr)}h (E/S)`, "VPN 07h", `+${toHex2(vAddr % 32)}h`, "Marco 7", `${toHex2(vAddr)}h`
+    ]]);
+    setMergedBox(sheet, UI_CONFIG.MMU_MONITOR.STATUS_RANGE, "🔌 E/S MAPEADA EN MARCO 7 (F0h-FFh)", "#CCFBF1", "#0F172A");
+    return vAddr & 0xFF;
+  }
+
+  const vpn = Math.floor(vAddr / 32);
+  const offset = vAddr % 32;
+
+  const tableRange = sheet.getRange(UI_CONFIG.MMU.TABLE_RANGE);
+  const tableData = tableRange.getValues();
+  const mmuRowRange = sheet.getRange(UI_CONFIG.MMU.ROW_START + vpn, UI_CONFIG.MMU.COL_START, 1, 8);
+
+  const presentBit = parseInt(tableData[vpn][2], 10) || 0;
+  let pfn = parseInt(tableData[vpn][3], 10);
+
+  if (presentBit === 0 || isNaN(pfn)) {
+    pfn = HandlePageFault(vpn, tableData, offset, vAddr);
+    const updatedTable = tableRange.getValues();
+    tableData[vpn] = updatedTable[vpn];
+  } else {
+    setMergedBox(sheet, UI_CONFIG.MMU.ALERT_RANGE, `🟢 MMU OK: VPN ${toHex2(vpn)}h ➔ Marco ${pfn}`, UI_CONFIG.COLORS.MMU_OK, "#0F172A");
+    if (!TURBO_MODE && getAnimDelay() > 0) {
+      mmuRowRange.setBackground(UI_CONFIG.COLORS.READ_PULSE);
+      SmartWait(Math.floor(getAnimDelay() * 0.5));
+      mmuRowRange.setBackground("#FFFFFF");
+    }
+  }
+
+  const stepStamp = Number(PropertiesService.getDocumentProperties().getProperty("STEP_COUNTER") || "1") + 1;
+  PropertiesService.getDocumentProperties().setProperty("STEP_COUNTER", String(stepStamp));
+
+  tableData[vpn][5] = 1;
+  if (isWrite) {
+    tableData[vpn][4] = 1;
+    tableData[vpn][7] = `RAM Marco ${pfn} (Dirty)`;
+  }
+
+  const policy = (sheet.getRange(UI_CONFIG.MMU.POLICY_CELL).getValue() || "FIFO").toString().toUpperCase();
+  if (policy === "LRU") {
+    tableData[vpn][6] = stepStamp;
+  }
+
+  tableRange.setValues(tableData);
+  const physAddr = ((pfn * 32) + offset) & 0xFF;
+
+  sheet.getRange(UI_CONFIG.MMU_MONITOR.VALUES_RANGE).setValues([[
+    `${toHex3(vAddr)}h`, `VPN ${toHex2(vpn)}h`, `+${toHex2(offset)}h`, `Marco ${pfn}`, `${toHex2(physAddr)}h`
+  ]]);
+  setMergedBox(
+    sheet, UI_CONFIG.MMU_MONITOR.STATUS_RANGE,
+    `✅ Fórmula MMU: (${pfn} × 32) + ${offset} = Dir. Física ${toHex2(physAddr)}h`,
+    UI_CONFIG.COLORS.MMU_OK, "#0F172A"
+  );
+
+  return physAddr;
+}
+
+/**
+ * Atiende una interrupción de Page Fault (P=0), protege la página de código activo y el Marco 7,
+ * aplica reemplazo FIFO o LRU, realiza Write-Back si Dirty=1 y carga los 32B desde Swap.
+ */
+function HandlePageFault(targetVPN, tableData, offset, vAddr) {
+  const sheet = getSheet(UI_CONFIG.SHEETS.MAIN);
+  const faultRowRange = sheet.getRange(UI_CONFIG.MMU.ROW_START + targetVPN, UI_CONFIG.MMU.COL_START, 1, 8);
+
+  setMergedBox(sheet, UI_CONFIG.MMU.ALERT_RANGE, `🚨 PAGE FAULT EN VPN ${toHex2(targetVPN)}h (Bit P=0)`, UI_CONFIG.COLORS.PAGE_FAULT, "#FFFFFF");
+  faultRowRange.setBackground(UI_CONFIG.COLORS.PAGE_FAULT).setFontColor("#FFFFFF");
+
+  sheet.getRange(UI_CONFIG.MMU_MONITOR.VALUES_RANGE).setValues([[
+    `${toHex3(vAddr)}h`, `VPN ${toHex2(targetVPN)}h`, `+${toHex2(offset)}h`, "P=0 (FALLO)", "SWAP ➔ RAM"
+  ]]);
+  setMergedBox(
+    sheet, UI_CONFIG.MMU_MONITOR.STATUS_RANGE,
+    `🚨 PAGE FAULT: Página ${toHex2(targetVPN)}h ausente en RAM. Trayendo 32B desde Swap...`,
+    UI_CONFIG.COLORS.PAGE_FAULT, "#FFFFFF"
+  );
+
+  UpdateLiveBanner(
+    `🚨 INTERRUPCIÓN: PAGE FAULT EN PÁGINA VIRTUAL ${toHex2(targetVPN)}h`,
+    UI_CONFIG.COLORS.PAGE_FAULT,
+    `⚡ MMU detectó Bit P=0 en VPN ${toHex2(targetVPN)}h ━━► Activando reemplazo con Swap`
+  );
+  WriteLog(`🚨 PAGE FAULT: VPN ${toHex2(targetVPN)}h no está en RAM (P=0).`);
+  SpreadsheetApp.flush();
+  Utilities.sleep(150);
+
+  const usedFrames = {};
+  for (let i = 0; i < 16; i++) {
+    if (parseInt(tableData[i][2], 10) === 1 && tableData[i][3] !== "-") {
+      usedFrames[parseInt(tableData[i][3], 10)] = i;
+    }
+  }
+
+  let chosenPFN = -1;
+  for (let f = 1; f < 7; f++) {
+    if (usedFrames[f] === undefined) {
+      chosenPFN = f;
+      break;
+    }
+  }
+
+  // Elegir víctima entre marcos de datos 1..6 protegiendo la página de código en curso (activeCodeVPN)
+  if (chosenPFN === -1) {
     const policy = (sheet.getRange(UI_CONFIG.MMU.POLICY_CELL).getValue() || "FIFO").toString().toUpperCase();
+    const activeCodeVPN = Math.floor((CPU.PC & 0x1FF) / 32);
+    let victimVPN = -1;
+    let minOrder = Infinity;
 
-    const stepNum = parseInt(PropertiesService.getDocumentProperties().getProperty("STEP_COUNTER") || "10", 10) + 1;
-    PropertiesService.getDocumentProperties().setProperty("STEP_COUNTER", String(stepNum));
-
-    let present = parseInt(rows[vpn][2], 10) === 1;
-    let pfn = parseInt(rows[vpn][3], 10);
-
-    if (!present || isNaN(pfn)) {
-      // --- PAGE FAULT DETECTADO (P = 0) ---
-      setMergedBox(sheet, UI_CONFIG.MMU.ALERT_RANGE, `🚨 PAGE FAULT! VPN ${toHex2(vpn)}h (P=0)`, UI_CONFIG.COLORS.PAGE_FAULT, "#FFFFFF");
-      UpdateLiveBanner(`🚨 INTERRUPCIÓN PAGE FAULT (VPN ${toHex2(vpn)}h)`, UI_CONFIG.COLORS.PAGE_FAULT, null);
-
-      // Seleccionar víctima entre marcos 0..6 según FIFO o LRU (menor orden)
-      let victimVpn = -1;
-      let minOrder = Infinity;
-      for (let i = 0; i < NUM_PAGES; i++) {
-        const pFlag = parseInt(rows[i][2], 10) === 1;
-        const fNum = parseInt(rows[i][3], 10);
-        if (pFlag && !isNaN(fNum) && fNum >= 0 && fNum < 7) {
-          const ord = parseInt(rows[i][6], 10) || 0;
-          if (ord < minOrder) {
-            minOrder = ord;
-            victimVpn = i;
-          }
+    for (let i = 0; i < 16; i++) {
+      if (i === activeCodeVPN) continue;
+      const pBit = parseInt(tableData[i][2], 10);
+      const pfnVal = parseInt(tableData[i][3], 10);
+      if (pBit === 1 && pfnVal >= 1 && pfnVal < 7) {
+        const orderVal = Number(tableData[i][6]) || 0;
+        if (orderVal < minOrder) {
+          minOrder = orderVal;
+          victimVPN = i;
+          chosenPFN = pfnVal;
         }
       }
-
-      pfn = (victimVpn !== -1) ? parseInt(rows[victimVpn][3], 10) : 2;
-      if (victimVpn !== -1) {
-        const isDirty = parseInt(rows[victimVpn][4], 10) === 1;
-        if (isDirty) {
-          const dirtyBytes = [];
-          for (let off = 0; off < PAGE_SIZE; off++) {
-            dirtyBytes.push(RawRAMRead(pfn * FRAME_SIZE + off));
-          }
-          WriteVirtualPageBlock(victimVpn, dirtyBytes);
-          WriteLog(`💾 PAGE FAULT WRITE-BACK (${policy}): VPN ${toHex2(victimVpn)}h (Dirty=1) ➔ Swap.`);
-        }
-        rows[victimVpn][2] = 0;
-        rows[victimVpn][3] = "-";
-        rows[victimVpn][4] = 0;
-        rows[victimVpn][5] = 0;
-        rows[victimVpn][6] = 0;
-        rows[victimVpn][7] = "Desalojada (Swap)";
-      }
-
-      // Cargar página solicitada desde Swap a RAM física
-      const block = ReadVirtualPageBlock(vpn);
-      for (let off = 0; off < PAGE_SIZE; off++) {
-        RawRAMWrite(pfn * FRAME_SIZE + off, block[off], null);
-      }
-
-      rows[vpn][2] = 1;
-      rows[vpn][3] = pfn;
-      rows[vpn][4] = isWrite ? 1 : 0;
-      rows[vpn][5] = 1;
-      rows[vpn][6] = stepNum;
-      rows[vpn][7] = `RAM (Marco ${pfn})`;
-      tableRange.setValues(rows);
-
-      WriteLog(`🔄 PAGE FAULT RESUELTO: VPN ${toHex2(vpn)}h cargada en Marco ${pfn} (${policy}).`);
-      if (!TURBO_MODE && getAnimDelay() > 0) SmartWait(getAnimDelay());
-    } else {
-      // --- PAGE HIT (P = 1) ---
-      if (isWrite) rows[vpn][4] = 1;
-      rows[vpn][5] = 1;
-      if (policy === "LRU") rows[vpn][6] = stepNum;
-      tableRange.setValues(rows);
-      setMergedBox(sheet, UI_CONFIG.MMU.ALERT_RANGE, `🟢 MMU HIT · VPN ${toHex2(vpn)}h ➔ Marco ${pfn}`, UI_CONFIG.COLORS.MMU_OK, "#0F172A");
     }
 
-    const physAddr = (pfn * FRAME_SIZE + offset) & 0xFF;
-    sheet.getRange(UI_CONFIG.MMU_MONITOR.VALUES_RANGE).setValues([[
-      `${toHex3(virtualAddress)}h`,
-      `VPN ${toHex2(vpn)}h`,
-      `+${toHex2(offset)}h`,
-      `Marco ${pfn}`,
-      `${toHex2(physAddr)}h`
-    ]]);
-    setMergedBox(
-      sheet,
-      UI_CONFIG.MMU_MONITOR.STATUS_RANGE,
-      `🧭 MMU (${policy}): Virt ${toHex3(virtualAddress)}h ➔ Fís ${toHex2(physAddr)}h${isWrite ? " [Dirty=1]" : ""}`,
-      "#F0FDFA",
-      "#0F172A"
-    );
-    return physAddr;
-  } catch (err) {
-    WriteLog("❌ Error MMU_Translate: " + err.message);
-    return virtualAddress & 0xFF;
+    if (victimVPN !== -1) {
+      const victimDirty = parseInt(tableData[victimVPN][4], 10) === 1;
+      WriteLog(`🔄 Reemplazo (${policy}): Víctima VPN ${toHex2(victimVPN)}h cede Marco ${chosenPFN}.`);
+      if (victimDirty) {
+        WriteLog(`💾 Write-Back: VPN ${toHex2(victimVPN)}h tenía Dirty=1. Volcando 32B al Swap.`);
+        CopyRAMFrameToVirtualSwap(chosenPFN, victimVPN);
+        WriteSwapEventLog("WRITE-BACK", victimVPN, chosenPFN, "Dirty=1", "32B guardados en Swap antes de desalojo");
+      } else {
+        WriteSwapEventLog("EVICT (Limpia)", victimVPN, chosenPFN, "Dirty=0", "Desalojada sin cambios");
+      }
+      tableData[victimVPN][2] = 0;
+      tableData[victimVPN][3] = "-";
+      tableData[victimVPN][4] = 0;
+      tableData[victimVPN][5] = 0;
+      tableData[victimVPN][6] = 0;
+      tableData[victimVPN][7] = "En Disco (Swap)";
+    } else {
+      chosenPFN = 2;
+    }
   }
+
+  CopyPageVirtualToRAMFrame(targetVPN, chosenPFN);
+  WriteSwapEventLog("PAGE-IN (Swap➔RAM)", targetVPN, chosenPFN, "Dirty=0", "32B cargados a RAM tras Page Fault");
+
+  const stepStamp = Number(PropertiesService.getDocumentProperties().getProperty("STEP_COUNTER") || "1") + 1;
+  PropertiesService.getDocumentProperties().setProperty("STEP_COUNTER", String(stepStamp));
+
+  tableData[targetVPN][2] = 1;
+  tableData[targetVPN][3] = chosenPFN;
+  tableData[targetVPN][4] = 0;
+  tableData[targetVPN][5] = 1;
+  tableData[targetVPN][6] = stepStamp;
+  tableData[targetVPN][7] = `RAM (Marco ${chosenPFN})`;
+
+  sheet.getRange(UI_CONFIG.MMU.TABLE_RANGE).setValues(tableData);
+  faultRowRange.setBackground(UI_CONFIG.COLORS.READ_PULSE).setFontColor("#000000");
+  SmartWait(getAnimDelay());
+  faultRowRange.setBackground("#FFFFFF");
+
+  WriteLog(`✅ VPN ${toHex2(targetVPN)}h alojada en Marco Físico ${chosenPFN}.`);
+  return chosenPFN;
 }
 
 // ============================================================================
 // AUDITORÍA DE ESTABILIDAD, LÍMITES DE MEMORIA Y VELOCIDAD (TAREA #38)
-// STABILITY AUDIT, MEMORY BOUNDS GUARD & EXECUTION SPEED CONTROL
 // ============================================================================
 
-/**
- * Valida que una dirección física (00h–FFh) o virtual (000h–1FFh) esté dentro de rango.
- * Validates that a physical (00h–FFh) or virtual (000h–1FFh) address is within legal bounds.
- * @param {number} addr Dirección a validar / Address to validate.
- * @param {boolean} isVirtual True para espacio virtual (9 bits), false para RAM física (8 bits).
- * @returns {boolean} True si es válida; false si excedió límites.
- */
+/** Valida que una dirección física (00h–FFh) o virtual (000h–1FFh) esté dentro de límites legales. */
 function ValidateMemoryBounds(addr, isVirtual) {
   const maxAddr = isVirtual ? 0x1FF : 0xFF;
   const numAddr = Number(addr);
@@ -401,15 +333,11 @@ function ValidateMemoryBounds(addr, isVirtual) {
   return true;
 }
 
-/**
- * Ajusta el retardo de animación del simulador en la celda U18 (ms).
- * Adjusts simulator animation delay in cell U18 (0 = Turbo, 40 = Normal, 150 = Didactic).
- * @param {number} delayMs Milisegundos de pausa acotados a [0, 600].
- */
+/** Ajusta la velocidad de animación en U18 (0=Turbo, 40=Normal, 150=Didáctico, máx 2000ms). */
 function SetExecutionSpeed(delayMs) {
   const sheet = getSheet(UI_CONFIG.SHEETS.MAIN);
   if (!sheet) return;
-  const safeDelay = Math.max(0, Math.min(Number(delayMs) || 0, 600));
+  const safeDelay = Math.max(0, Math.min(Number(delayMs) || 0, 2000));
   sheet.getRange(UI_CONFIG.CPU_PANEL.SPEED_CELL).setValue(safeDelay);
   WriteLog(`⏱️ Velocidad de ejecución ajustada a ${safeDelay} ms.`);
 }

@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ARCHIVO 04 / FILE 04: 04_Perifericos_Y_Control.gs (PRODUCCIÓN v2.1)
+ * ARCHIVO 04 / FILE 04: 04_Perifericos_Y_Control.gs (SYNC SHEETS + GIT v2.2)
  * PROYECTO / PROJECT: Simulador CPU 8-Bits Von Neumann — Equipo Lacanazzo (UCB)
  * RESPONSABLES / OWNERS:
  *   - David Rodrigo Torrico Vera (@DavidTorricoVe): I/O, ISA, Ensamblador 2 Pasadas, Ciclo CPU y CRUD (T11–T14, T37).
@@ -89,23 +89,47 @@ function AppendIOHistory(ioType, ramPort, regName, byteValue) {
 function BtnEnqueueKey() {
   const sheet = getSheet(UI_CONFIG.SHEETS.MAIN);
   if (!sheet) return;
-  const rawText = (sheet.getRange(UI_CONFIG.PERIPHERALS.KBD_INPUT_CELL).getValue() || "").toString();
+  const rawText = (sheet.getRange(UI_CONFIG.PERIPHERALS.KBD_INPUT_CELL).getValue() || "").toString().trim();
   if (!rawText) {
     WriteLog("⌨️ Teclado: Escribe texto en V19 antes de encolar.");
     return;
   }
 
-  const text = rawText.substring(0, 8);
+  // Normalizar tildes/ñ a ASCII imprimible (ej. "BOLÍVIA" -> "BOLIVIA") para el LCD 8x1
+  const cleanAscii = rawText
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\x20-\x7E]/g, "?");
+
+  const wasTruncated = cleanAscii.length > 8;
+  const text = cleanAscii.substring(0, 8);
+
+  // Cargar hasta 8 bytes en FIFO (0xF0–0xF7) y limpiar VRAM LCD previa (0xF8–0xFF)
   for (let i = 0; i < 8; i++) {
     const ascii = i < text.length ? text.charCodeAt(i) & 0xFF : 0x00;
     RawRAMWrite(UI_CONFIG.RAM.KBD_BASE_ADDR + i, ascii, null);
     RawVirtualWriteByte(UI_CONFIG.RAM.KBD_BASE_ADDR + i, ascii);
+    RawRAMWrite(UI_CONFIG.RAM.LCD_BASE_ADDR + i, 0x00, null);
+    RawVirtualWriteByte(UI_CONFIG.RAM.LCD_BASE_ADDR + i, 0x00);
   }
+
   PropertiesService.getDocumentProperties().setProperty("LCD_CURSOR", "0");
-  sheet.getRange(UI_CONFIG.PERIPHERALS.KBD_STATUS_CELL).setValue(`Cola F0h-F7h: ${text.length}/8 bytes`);
+  const statusMsg = wasTruncated
+    ? `⚠️ Truncado a 8/8B: "${text}"`
+    : `Cola F0h-F7h: ${text.length}/8 bytes`;
+  sheet.getRange(UI_CONFIG.PERIPHERALS.KBD_STATUS_CELL).setValue(statusMsg);
   SyncPeripheralsFromRAM();
   AppendIOHistory("ENCOLAR KBD", "F0h-F7h", "FIFO", text.charCodeAt(0) || 0);
-  WriteLog(`⌨️ ENTRADA TECLADO: "${text}" encolado en RAM [F0h-F7h].`);
+
+  if (wasTruncated) {
+    WriteLog(`⚠️ TECLADO (>8B): "${rawText}" excede el buffer FIFO (8B). Encolado: "${text}".`);
+    SpreadsheetApp.getActiveSpreadsheet().toast(
+      `El buffer FIFO (F0h–F7h) y el LCD 8×1 admiten máximo 8 caracteres. Se encoló "${text}".`,
+      "⚠️ Límite Hardware 8 Bytes", 5
+    );
+  } else {
+    WriteLog(`⌨️ ENTRADA TECLADO: "${text}" (${text.length}/8B) encolado en RAM [F0h-F7h].`);
+  }
 }
 
 /**
@@ -845,6 +869,7 @@ function BtnReset() {
   ClearLog();
 
   PropertiesService.getDocumentProperties().setProperty("IS_RUNNING", "FALSE");
+  PropertiesService.getDocumentProperties().setProperty("CPU_HALTED", "FALSE");
   PropertiesService.getDocumentProperties().setProperty("STEP_COUNTER", "10");
   PropertiesService.getDocumentProperties().setProperty("LCD_CURSOR", "0");
 
@@ -959,6 +984,7 @@ function BtnRun() {
     }
   } finally {
     TURBO_MODE = false;
+    ResetBusesToHighZ();
   }
 }
 
@@ -994,7 +1020,7 @@ function CargarCatalogoProg1() {
 /** Programa 2: Eco interactivo desde Teclado FIFO (0xF0–0xF7) hacia LCD 8×1 (0xF8–0xFF). */
 function CargarCatalogoProg2() {
   const ideLines = [
-    ["1", "INICIO",  "MOV CX, imm",   "05h",     ""],
+    ["1", "INICIO",  "MOV CX, imm",   "08h",     ""],
     ["2", "LOOP_IO", "IN DX, [KBD]",  "",        ""],
     ["3", "",        "MOV AX, DX",    "",        ""],
     ["4", "",        "OUT [LCD], DX", "",        ""],
@@ -1002,7 +1028,7 @@ function CargarCatalogoProg2() {
     ["6", "",        "JNZ addr",      "LOOP_IO", ""],
     ["7", "FIN",     "HLT",           "",        ""]
   ];
-  VolcarProgramaEnIDE(ideLines, "00", "FIFO", "HOLA!", "Programa 2: Eco Interactivo Teclado FIFO ➔ Pantalla LCD 8x1");
+  VolcarProgramaEnIDE(ideLines, "00", "FIFO", "HOLA UCB", "Programa 2: Eco Interactivo Teclado FIFO ➔ Pantalla LCD 8x1");
 }
 
 /** Programa 3: Estrés de caché L1/L2 y Page Faults con Write-Back hacia Swap. */
