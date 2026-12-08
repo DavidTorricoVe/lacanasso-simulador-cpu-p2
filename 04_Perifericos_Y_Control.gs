@@ -1,7 +1,10 @@
 /**
  * ============================================================================
- * ARCHIVO 04: 04_Perifericos_Y_Control.gs (DEFINITIVO Y SINCRONIZADO CON GIT)
- * RESPONSABLES: DAVID (T11-T14) & JORGE (T15-T16)
+ * ARCHIVO 04 / FILE 04: 04_Perifericos_Y_Control.gs (PRODUCCIÓN v2.1)
+ * PROYECTO / PROJECT: Simulador CPU 8-Bits Von Neumann — Equipo Lacanazzo (UCB)
+ * RESPONSABLES / OWNERS:
+ *   - David Rodrigo Torrico Vera (@DavidTorricoVe): I/O, ISA, Ensamblador 2 Pasadas, Ciclo CPU y CRUD (T11–T14, T37).
+ *   - Jorge Aguirre (@jorgeagch): Integración de programas de estrés y QA de ejecución (T15–T16).
  * ============================================================================
  */
 
@@ -12,50 +15,80 @@ var DecodedInstruction = {
   targetReg: "NONE", sourceReg: "NONE", hasOperand: false,
   jumpCond: "NONE", operand: 0
 };
-var ExecutionResult = { value: null, writeToReg: null, writeToMem: null, newPC: null, writeLCD: false, outReg: null };
+var ExecutionResult = {
+  value: null, writeToReg: null, writeToMem: null,
+  newPC: null, writeLCD: false, outReg: null
+};
 
+// ============================================================================
+// 1. PERIFÉRICOS MEMORY-MAPPED I/O (TECLADO FIFO 0xF0–0xF7 & LCD 0xF8–0xFF)
+// ============================================================================
+
+/**
+ * Sincroniza el panel visual de Teclado FIFO y Pantalla LCD 8×1 desde el Marco 7 de RAM.
+ * Synchronizes the visual FIFO Keyboard and 8×1 LCD panels directly from RAM Frame 7.
+ */
 function SyncPeripheralsFromRAM() {
   const sheet = getSheet(UI_CONFIG.SHEETS.MAIN);
-  const kbdBytes = [];
-  const lcdChars = [];
-  const lcdHexes = [];
+  if (!sheet) return;
+  try {
+    const kbdBytes = [];
+    const lcdChars = [];
+    const lcdHexes = [];
 
-  for (let i = 0; i < 8; i++) {
-    const kVal = RawRAMRead(UI_CONFIG.RAM.KBD_BASE_ADDR + i);
-    const kChar = (kVal >= 32 && kVal <= 126) ? String.fromCharCode(kVal) : "·";
-    kbdBytes.push(`${toHex2(kVal)} (${kChar})`);
+    for (let i = 0; i < 8; i++) {
+      const kVal = RawRAMRead(UI_CONFIG.RAM.KBD_BASE_ADDR + i);
+      const kChar = (kVal >= 32 && kVal <= 126) ? String.fromCharCode(kVal) : "·";
+      kbdBytes.push(`${toHex2(kVal)} (${kChar})`);
 
-    const lVal = RawRAMRead(UI_CONFIG.RAM.LCD_BASE_ADDR + i);
-    const lChar = (lVal >= 32 && lVal <= 126) ? String.fromCharCode(lVal) : " ";
-    lcdChars.push(lChar);
-    lcdHexes.push(`${toHex2(UI_CONFIG.RAM.LCD_BASE_ADDR + i)}:${toHex2(lVal)}h`);
+      const lVal = RawRAMRead(UI_CONFIG.RAM.LCD_BASE_ADDR + i);
+      const lChar = (lVal >= 32 && lVal <= 126) ? String.fromCharCode(lVal) : " ";
+      lcdChars.push(lChar);
+      lcdHexes.push(`${toHex2(UI_CONFIG.RAM.LCD_BASE_ADDR + i)}:${toHex2(lVal)}h`);
+    }
+
+    sheet.getRange(UI_CONFIG.PERIPHERALS.KBD_QUEUE_RANGE).setValues([kbdBytes]);
+    sheet.getRange(UI_CONFIG.PERIPHERALS.LCD_DISPLAY_RANGE).setValues([lcdChars]);
+    sheet.getRange(UI_CONFIG.PERIPHERALS.LCD_HEX_RANGE).setValues([lcdHexes]);
+  } catch (err) {
+    WriteLog("❌ Error SyncPeripheralsFromRAM: " + err.message);
   }
-
-  sheet.getRange(UI_CONFIG.PERIPHERALS.KBD_QUEUE_RANGE).setValues([kbdBytes]);
-  sheet.getRange(UI_CONFIG.PERIPHERALS.LCD_DISPLAY_RANGE).setValues([lcdChars]);
-  sheet.getRange(UI_CONFIG.PERIPHERALS.LCD_HEX_RANGE).setValues([lcdHexes]);
 }
 
+/**
+ * Registra una transacción de E/S (IN/OUT/Encolar) en la tabla histórica K39:P42.
+ * Appends an I/O transaction record into the rolling I/O history panel (K39:P42).
+ */
 function AppendIOHistory(ioType, ramPort, regName, byteValue) {
   const sheet = getSheet(UI_CONFIG.SHEETS.MAIN);
-  const range = sheet.getRange(UI_CONFIG.PERIPHERALS.IO_HISTORY_RANGE);
-  const rows = range.getValues();
-  const stepStamp = PropertiesService.getDocumentProperties().getProperty("STEP_COUNTER") || "1";
-  const asciiChar = (byteValue >= 32 && byteValue <= 126) ? `'${String.fromCharCode(byteValue)}'` : "Ctrl";
-  const newEntry = [`#${stepStamp}`, ioType, ramPort, regName, `${toHex2(byteValue)}h`, asciiChar];
+  if (!sheet) return;
+  try {
+    const range = sheet.getRange(UI_CONFIG.PERIPHERALS.IO_HISTORY_RANGE);
+    const rows = range.getValues();
+    const stepStamp = PropertiesService.getDocumentProperties().getProperty("STEP_COUNTER") || "1";
+    const asciiChar = (byteValue >= 32 && byteValue <= 126) ? `'${String.fromCharCode(byteValue)}'` : "Ctrl";
+    const newEntry = [`#${stepStamp}`, ioType, ramPort, regName, `${toHex2(byteValue)}h`, asciiChar];
 
-  let emptyIdx = rows.findIndex(r => r[0] === "" || r[0] === null);
-  if (emptyIdx === -1) {
-    rows.shift();
-    rows.push(newEntry);
-  } else {
-    rows[emptyIdx] = newEntry;
+    const emptyIdx = rows.findIndex(r => r[0] === "" || r[0] === null);
+    if (emptyIdx === -1) {
+      rows.shift();
+      rows.push(newEntry);
+    } else {
+      rows[emptyIdx] = newEntry;
+    }
+    range.setValues(rows);
+  } catch (err) {
+    Logger.log("AppendIOHistory error: " + err.message);
   }
-  range.setValues(rows);
 }
 
+/**
+ * Encola hasta 8 caracteres ASCII escritos en V19 hacia la cola circular del teclado (0xF0–0xF7).
+ * Enqueues up to 8 ASCII characters from cell V19 into the Keyboard FIFO Ring Buffer (0xF0–0xF7).
+ */
 function BtnEnqueueKey() {
   const sheet = getSheet(UI_CONFIG.SHEETS.MAIN);
+  if (!sheet) return;
   const rawText = (sheet.getRange(UI_CONFIG.PERIPHERALS.KBD_INPUT_CELL).getValue() || "").toString();
   if (!rawText) {
     WriteLog("⌨️ Teclado: Escribe texto en V19 antes de encolar.");
@@ -75,6 +108,10 @@ function BtnEnqueueKey() {
   WriteLog(`⌨️ ENTRADA TECLADO: "${text}" encolado en RAM [F0h-F7h].`);
 }
 
+/**
+ * Extrae el primer carácter ASCII de la cola FIFO (0xF0) y desplaza los restantes (En_KBD=1).
+ * Dequeues the front ASCII byte from the Keyboard FIFO (0xF0) and shifts remaining bytes.
+ */
 function ReadFromKeyboardFIFO(targetReg) {
   const sheet = getSheet(UI_CONFIG.SHEETS.MAIN);
   const firstByte = RawRAMRead(UI_CONFIG.RAM.KBD_BASE_ADDR);
@@ -88,16 +125,22 @@ function ReadFromKeyboardFIFO(targetReg) {
   HighlightRAMCell(UI_CONFIG.RAM.KBD_BASE_ADDR, UI_CONFIG.COLORS.READ_PULSE);
   SyncPeripheralsFromRAM();
 
-  sheet.getRange(UI_CONFIG.PERIPHERALS.KBD_STATUS_CELL).setValue(`Último IN: ${toHex2(firstByte)}h ('${charView}')`);
+  if (sheet) {
+    sheet.getRange(UI_CONFIG.PERIPHERALS.KBD_STATUS_CELL).setValue(`Último IN: ${toHex2(firstByte)}h ('${charView}')`);
+  }
   AppendIOHistory("IN (Lectura)", "F0h (KBD)", targetReg, firstByte);
   WriteLog(`⌨️ IN ${targetReg}, [KBD]: Leído ${toHex2(firstByte)}h ('${charView}') desde F0h (En_KBD=1).`);
   return firstByte;
 }
 
+/**
+ * Proyecta un byte ASCII en la memoria VRAM de la Pantalla LCD 8×1 (0xF8–0xFF, Ld_LCD=1).
+ * Writes an ASCII byte to the 8×1 LCD VRAM buffer (0xF8–0xFF) and advances cursor mod 8.
+ */
 function WriteToLCDDisplay(byteValue, sourceReg) {
   const sheet = getSheet(UI_CONFIG.SHEETS.MAIN);
   let cursor = parseInt(PropertiesService.getDocumentProperties().getProperty("LCD_CURSOR") || "0", 10);
-  if (cursor < 0 || cursor >= 8) cursor = 0;
+  if (isNaN(cursor) || cursor < 0 || cursor >= 8) cursor = 0;
 
   const vramAddr = UI_CONFIG.RAM.LCD_BASE_ADDR + cursor;
   const charView = (byteValue >= 32 && byteValue <= 126) ? String.fromCharCode(byteValue) : " ";
@@ -106,25 +149,36 @@ function WriteToLCDDisplay(byteValue, sourceReg) {
   RawVirtualWriteByte(vramAddr, byteValue & 0xFF);
   SyncPeripheralsFromRAM();
 
-  if (!TURBO_MODE && getAnimDelay() > 0) {
+  if (sheet && !TURBO_MODE && getAnimDelay() > 0) {
     const lcdCell = sheet.getRange(22, 20 + cursor);
     lcdCell.setBackground("#004D40");
     SmartWait(Math.floor(getAnimDelay() * 0.6));
     lcdCell.setBackground(UI_CONFIG.COLORS.LCD_BG);
   }
 
-  sheet.getRange(UI_CONFIG.PERIPHERALS.KBD_STATUS_CELL).setValue(`Último OUT: ${toHex2(byteValue)}h ('${charView}') ➔ [${toHex2(vramAddr)}h]`);
+  if (sheet) {
+    sheet.getRange(UI_CONFIG.PERIPHERALS.KBD_STATUS_CELL).setValue(`Último OUT: ${toHex2(byteValue)}h ('${charView}') ➔ [${toHex2(vramAddr)}h]`);
+  }
   AppendIOHistory("OUT (Display)", `${toHex2(vramAddr)}h (VRAM)`, sourceReg || "CPU", byteValue);
-  WriteLog(`📟 OUT [LCD], ${sourceReg || 'REG'}: Impreso '${charView}' (${toHex2(byteValue)}h) en [${toHex2(vramAddr)}h].`);
+  WriteLog(`📟 OUT [LCD], ${sourceReg || "REG"}: Impreso '${charView}' (${toHex2(byteValue)}h) en [${toHex2(vramAddr)}h].`);
 
   cursor = (cursor + 1) % 8;
   PropertiesService.getDocumentProperties().setProperty("LCD_CURSOR", String(cursor));
 }
 
+// ============================================================================
+// 2. DICCIONARIO ISA & ENSAMBLADOR DE 2 PASADAS / ISA LOADER & 2-PASS ASSEMBLER
+// ============================================================================
+
+/** Normaliza claves mnemónicas eliminando espacios sobrantes / Normalizes mnemonic lookup keys. */
 function NormalizeMnemonicKey(str) {
   return (str || "").toString().toUpperCase().replace(/\s+/g, " ").replace(/\s*,\s*/g, ", ").trim();
 }
 
+/**
+ * Carga la definición completa de opcodes desde la hoja 'ISA' hacia ISA_DICTIONARY.
+ * Loads the complete opcode table from the 'ISA' sheet into ISA_DICTIONARY.
+ */
 function LoadISAConfig() {
   const isaSheet = getSheet(UI_CONFIG.SHEETS.ISA);
   if (!isaSheet) return;
@@ -160,9 +214,13 @@ function LoadISAConfig() {
   }
 }
 
+/**
+ * Resuelve una línea del IDE ensamblador contra el diccionario ISA o directiva DB.
+ * Matches an assembly IDE line against ISA_BY_MNEMONIC or DB data directives.
+ */
 function MatchISASpecFromIDELine(rawInst, rawOperand) {
-  let inst = (rawInst || "").toString().split(";")[0].trim();
-  let opnd = (rawOperand || "").toString().split(";")[0].trim();
+  const inst = (rawInst || "").toString().split(";")[0].trim();
+  const opnd = (rawOperand || "").toString().split(";")[0].trim();
   if (!inst) return null;
 
   if (inst.toUpperCase() === "DB" || inst.toUpperCase() === "DATA") {
@@ -199,6 +257,13 @@ function MatchISASpecFromIDELine(rawInst, rawOperand) {
   return null;
 }
 
+/**
+ * Ensamblador de 2 Pasadas:
+ *   - Pasada 1: Construye la tabla de símbolos (etiquetas ➔ direcciones).
+ *   - Pasada 2: Emite código máquina hexadecimal, directivas DB y diagnóstico visual.
+ * Two-Pass Assembler (Pass 1: Symbol Table; Pass 2: Hex machine code emission & diagnostics).
+ * @returns {boolean} True si ensambló sin errores de sintaxis.
+ */
 function BtnEnsamblarIDE() {
   LoadISAConfig();
   const editorSheet = getSheet(UI_CONFIG.SHEETS.EDITOR);
@@ -213,6 +278,7 @@ function BtnEnsamblarIDE() {
   const parsedLines = [];
   let syntaxErrors = 0;
 
+  // --- PASADA 1: RESOLUCIÓN DE ETIQUETAS Y VALIDACIÓN DE MNEMÓNICOS ---
   for (let i = 0; i < ideRows.length; i++) {
     const rawLabel = (ideRows[i][1] || "").toString().replace(":", "").trim().toUpperCase();
     const rawInst  = (ideRows[i][2] || "").toString().trim();
@@ -250,6 +316,7 @@ function BtnEnsamblarIDE() {
     });
   }
 
+  // --- PASADA 2: EMISIÓN DE CÓDIGO MÁQUINA HEXADECIMAL ---
   const diagValues = [];
   const diagColors = [];
   const machineRows = [];
@@ -281,7 +348,7 @@ function BtnEnsamblarIDE() {
           toHex3(dAddr),
           toHex2(dVal),
           `Dato precargado en Página Virtual ${toHex2(Math.floor(dAddr / 32))}h`,
-          `✅ OK: Dato Memoria/Swap`
+          "✅ OK: Dato Memoria/Swap"
         ]);
         diagValues.push([`✅ DATO [${toHex3(dAddr)}h] ➔ ${toHex2(dVal)}h (Pág ${toHex2(Math.floor(dAddr / 32))}h)`]);
         diagColors.push(["#DBEAFE"]);
@@ -316,7 +383,7 @@ function BtnEnsamblarIDE() {
       if (symbolTable[cleanOp] !== undefined) {
         resolvedByte = symbolTable[cleanOp] & 0xFF;
         resolvedNote = ` (Etiqueta ${cleanOp}=${toHex2(resolvedByte)}h)`;
-      } else if (/^[0-9A-FA-F]{1,3}H?$/.test(cleanOp)) {
+      } else if (/^[0-9A-F]{1,3}H?$/.test(cleanOp)) {
         resolvedByte = parseHex(cleanOp) & 0xFF;
       } else {
         diagValues.push([`❌ ERROR: Operando o Etiqueta '${cleanOp}' no definido`]);
@@ -363,7 +430,7 @@ function BtnEnsamblarIDE() {
   if (machineRows.length > 0) {
     const writeRows = machineRows.slice(0, 35);
     const targetRange = editorSheet.getRange(4, 7, writeRows.length, 4);
-    targetRange.setNumberFormat('@');
+    targetRange.setNumberFormat("@");
     targetRange.setValues(writeRows);
     editorSheet.getRange(4, 10, writeRows.length, 1).setBackground("#DCFCE7").setFontWeight("bold");
   }
@@ -371,6 +438,10 @@ function BtnEnsamblarIDE() {
   return true;
 }
 
+/**
+ * Audita la tabla hexadecimal ensamblada (G4:J38) validando rangos 9-bit/8-bit y opcodes ISA.
+ * Audits assembled machine code bytes in G4:J38 for valid hex bounds and ISA opcodes.
+ */
 function BtnVerificarSintaxisEditor() {
   LoadISAConfig();
   const editorSheet = getSheet(UI_CONFIG.SHEETS.EDITOR);
@@ -442,6 +513,7 @@ function BtnVerificarSintaxisEditor() {
   return errores === 0;
 }
 
+/** Ensambla el IDE y, si no hay errores, carga el programa a RAM/Swap / Assemble & Load shortcut. */
 function BtnAssembleAndLoad() {
   if (!BtnEnsamblarIDE()) {
     UpdateLiveBanner("❌ ERROR DE SINTAXIS EN IDE ENSAMBLADOR", "#FF1744", "⚡ Revisa la Columna E en la pestaña 'Editor'.");
@@ -450,7 +522,11 @@ function BtnAssembleAndLoad() {
   BtnLoad();
 }
 
-// --- CICLO DE INSTRUCCIÓN (FETCH, DECODE, EXECUTE, STORE) ---
+// ============================================================================
+// 3. CICLO CANÓNICO DE 4 FASES / CANONICAL 4-STAGE INSTRUCTION CYCLE
+// ============================================================================
+
+/** FASE 1 — FETCH: PC ➔ MAR ➔ Caché/MMU/RAM ➔ MDR ➔ IR; PC++. */
 function Fetch() {
   UpdateLiveBanner("🟢 FASE 1: FETCH (Búsqueda de Instrucción)", "#C8E6C9", null);
 
@@ -474,6 +550,7 @@ function Fetch() {
   SaveCPUState();
 }
 
+/** Busca el byte de operando inmediato/dirección para instrucciones de 2 bytes / Fetches 2nd byte operand. */
 function FetchOperand() {
   AnimateBusTransfer("INTERNO", `PC (${toHex2(CPU.PC)}h)`, "MAR (Operando)", toHex2(CPU.PC), ["En_PC", "Ld_MAR"]);
   CPU.MAR = CPU.PC & 0x1FF;
@@ -490,6 +567,7 @@ function FetchOperand() {
   return CPU.MDR;
 }
 
+/** FASE 2 — DECODE: Traduce IR contra la tabla ISA y prepara DecodedInstruction. */
 function Decode() {
   UpdateLiveBanner("🟡 FASE 2: DECODE (Decodificación en Tabla ISA)", "#FFF59D", null);
   if (Object.keys(ISA_DICTIONARY).length === 0) LoadISAConfig();
@@ -520,6 +598,7 @@ function Decode() {
   };
 }
 
+/** FASE 3 — EXECUTE: Enruta operandos a ALU, MMU/Caché o Periféricos E/S. */
 function Execute() {
   UpdateLiveBanner(`🔵 FASE 3: EXECUTE (${DecodedInstruction.mnemonic})`, "#90CAF9", null);
   ExecutionResult = { value: null, writeToReg: null, writeToMem: null, newPC: null, writeLCD: false, outReg: null };
@@ -634,6 +713,7 @@ function Execute() {
   }
 }
 
+/** FASE 4 — STORE / WRITEBACK: Escribe resultados en registros, memoria o LCD y libera buses a High-Z. */
 function Store() {
   if (CPU.isHalted) {
     SetControlSignals([]);
@@ -674,15 +754,20 @@ function Store() {
   SaveCPUState();
 }
 
-// --- BOTONES DE CONTROL DEL SIMULADOR (RESET, LOAD, STEP, RUN TURBO, PAUSE) ---
+// ============================================================================
+// 4. CONTROLES PRINCIPALES DEL SIMULADOR / SIMULATOR EXECUTION CONTROLS
+// ============================================================================
+
+/** Reinicia limpiamente RAM, Swap, Cachés L1/L2, Tabla MMU, registros y bitácora. */
 function BtnReset() {
   LoadISAConfig();
   const sheet = getSheet(UI_CONFIG.SHEETS.MAIN);
   const vSheet = getSheet(UI_CONFIG.SHEETS.VIRTUAL);
   const editorSheet = getSheet(UI_CONFIG.SHEETS.EDITOR);
+  if (!sheet) return;
 
   const ramRange = sheet.getRange(UI_CONFIG.RAM.ROW_OFFSET, UI_CONFIG.RAM.COL_OFFSET, 16, 16);
-  ramRange.setNumberFormat('@');
+  ramRange.setNumberFormat("@");
   ramRange.setValues(Array.from({ length: 16 }, () => Array(16).fill("00")));
   sheet.getRange(UI_CONFIG.RAM.ROW_OFFSET, UI_CONFIG.RAM.COL_OFFSET, 8, 16).setBackground(UI_CONFIG.COLORS.CODE_RAM);
   sheet.getRange(UI_CONFIG.RAM.ROW_OFFSET + 8, UI_CONFIG.RAM.COL_OFFSET, 7, 16).setBackground(UI_CONFIG.COLORS.DATA_RAM);
@@ -691,7 +776,7 @@ function BtnReset() {
 
   if (vSheet) {
     const vRange = vSheet.getRange(UI_CONFIG.VIRTUAL_SWAP.ROW_OFFSET, UI_CONFIG.VIRTUAL_SWAP.COL_OFFSET, 32, 16);
-    vRange.setNumberFormat('@');
+    vRange.setNumberFormat("@");
     vRange.setValues(Array.from({ length: 32 }, () => Array(16).fill("00")));
     vSheet.getRange(6, 3, 14, 16).setBackground("#FFFFFF");
     vSheet.getRange(20, 3, 18, 16).setBackground("#FFFDF7");
@@ -699,8 +784,8 @@ function BtnReset() {
   }
 
   const emptyL1 = [[0, "00", 0, "00", "00", "00", "00", "00", "00", "00", "00", "VACÍO"]];
-  sheet.getRange(UI_CONFIG.CACHE.L1I_RANGE).setNumberFormat('@').setValues(emptyL1).setBackground("#FFFFFF");
-  sheet.getRange(UI_CONFIG.CACHE.L1D_RANGE).setNumberFormat('@').setValues(emptyL1).setBackground("#FFFFFF");
+  sheet.getRange(UI_CONFIG.CACHE.L1I_RANGE).setNumberFormat("@").setValues(emptyL1).setBackground("#FFFFFF");
+  sheet.getRange(UI_CONFIG.CACHE.L1D_RANGE).setNumberFormat("@").setValues(emptyL1).setBackground("#FFFFFF");
 
   const emptyL2 = [
     ["L2-0", 0, "00", 0, "00", "00", "00", "00", "00", "00", "00", "00"],
@@ -708,7 +793,7 @@ function BtnReset() {
     ["L2-2", 0, "00", 0, "00", "00", "00", "00", "00", "00", "00", "00"],
     ["L2-3", 0, "00", 0, "00", "00", "00", "00", "00", "00", "00", "00"]
   ];
-  sheet.getRange(UI_CONFIG.CACHE.L2_RANGE).setNumberFormat('@').setValues(emptyL2).setBackground("#FFFFFF");
+  sheet.getRange(UI_CONFIG.CACHE.L2_RANGE).setNumberFormat("@").setValues(emptyL2).setBackground("#FFFFFF");
 
   const emptyMetrics = [
     ["L1I (Inst)", 0, 0, 0, "0.0%"],
@@ -718,7 +803,7 @@ function BtnReset() {
   sheet.getRange(UI_CONFIG.CACHE.METRICS_RANGE).setValues(emptyMetrics);
   sheet.getRange(UI_CONFIG.PERIPHERALS.IO_HISTORY_RANGE).clearContent();
 
-  // Inicializar Tabla MMU (Marco 2 con Orden=1 para ser la primera víctima con Dirty=1 en Programa 3)
+  // Inicializar Tabla MMU (Marco 2 con Orden=1 para evidenciar Write-Back con Dirty=1 en Programa 3)
   const fifoOrderInit = [9, 2, 1, 3, 4, 5, 6];
   const mmuInit = [];
   for (let vpn = 0; vpn < 16; vpn++) {
@@ -767,6 +852,7 @@ function BtnReset() {
   WriteLog(`🔄 RESET completado. PC inicial = 0x${toHex2(initialPC)}.`);
 }
 
+/** Valida sintaxis hexadecimal e inyecta el programa ensamblado desde Editor hacia RAM y Swap. */
 function BtnLoad() {
   if (!BtnVerificarSintaxisEditor()) {
     UpdateLiveBanner("❌ CARGA CANCELADA POR ERROR DE SINTAXIS", "#FF1744", "⚡ Revisa la Columna J en la pestaña 'Editor'.");
@@ -776,7 +862,7 @@ function BtnLoad() {
   BtnReset();
   const mainSheet = getSheet(UI_CONFIG.SHEETS.MAIN);
   const editorSheet = getSheet(UI_CONFIG.SHEETS.EDITOR);
-  if (!editorSheet) return;
+  if (!editorSheet || !mainSheet) return;
 
   const initKbd = (editorSheet.getRange(UI_CONFIG.EDITOR.INIT_KBD_CELL).getValue() || "").toString().trim();
   if (initKbd.length > 0) {
@@ -810,31 +896,39 @@ function BtnLoad() {
   WriteLog(`🚀 Sintaxis OK. Cargados ${bytesCargados} bytes desde 'Editor' (PC = ${toHex2(startPC)}h).`);
 }
 
+/** Garantiza que exista código cargado antes del primer STEP/RUN. */
 function EnsureProgramLoadedBeforeExec() {
   if (CPU.PC === 0 && RawRAMRead(0) === 0x00 && RawRAMRead(1) === 0x00) {
     BtnLoad();
   }
 }
 
+/** Ejecuta un ciclo canónico completo (Fetch ➔ Decode ➔ Execute ➔ Store). */
 function BtnStep() {
-  EnsureProgramLoadedBeforeExec();
-  LoadCPUState();
-  if (CPU.isHalted || CPU.IR === 0xFF) {
-    UpdateLiveBanner("🛑 CPU DETENIDA (HLT)", "#EF9A9A", "⚡ Fin del programa. Presiona RESET o LOAD.");
-    WriteLog("🛑 CPU detenida (HLT). Presiona RESET.");
-    return;
+  try {
+    EnsureProgramLoadedBeforeExec();
+    LoadCPUState();
+    if (CPU.isHalted || CPU.IR === 0xFF) {
+      UpdateLiveBanner("🛑 CPU DETENIDA (HLT)", "#EF9A9A", "⚡ Fin del programa. Presiona RESET o LOAD.");
+      WriteLog("🛑 CPU detenida (HLT). Presiona RESET.");
+      return;
+    }
+
+    const currentPC = CPU.PC;
+    Fetch();
+    Decode();
+    Execute();
+    Store();
+
+    const opText = DecodedInstruction.hasOperand ? ` [Op:${toHex2(DecodedInstruction.operand)}h]` : "";
+    WriteLog(`[PC:${toHex2(currentPC)}h] ${DecodedInstruction.mnemonic}${opText} | AX:${toHex2(CPU.AX)} BX:${toHex2(CPU.BX)} CX:${toHex2(CPU.CX)} DX:${toHex2(CPU.DX)}`);
+  } catch (err) {
+    UpdateLiveBanner("❌ ERROR DE EJECUCIÓN EN STEP", UI_CONFIG.COLORS.PAGE_FAULT, err.message);
+    WriteLog("❌ Error BtnStep: " + err.message);
   }
-
-  const currentPC = CPU.PC;
-  Fetch();
-  Decode();
-  Execute();
-  Store();
-
-  const opText = DecodedInstruction.hasOperand ? ` [Op:${toHex2(DecodedInstruction.operand)}h]` : "";
-  WriteLog(`[PC:${toHex2(currentPC)}h] ${DecodedInstruction.mnemonic}${opText} | AX:${toHex2(CPU.AX)} BX:${toHex2(CPU.BX)} CX:${toHex2(CPU.CX)} DX:${toHex2(CPU.DX)}`);
 }
 
+/** Ejecución continua en Modo Turbo con guardas anti-timeout (180 s / 80 ciclos). */
 function BtnRun() {
   EnsureProgramLoadedBeforeExec();
   WriteLog("▶️ Iniciando ejecución continua (RUN en Modo Turbo)...");
@@ -868,13 +962,18 @@ function BtnRun() {
   }
 }
 
+/** Detiene la ejecución continua de forma segura / Safely pauses continuous RUN mode. */
 function BtnPause() {
   PropertiesService.getDocumentProperties().setProperty("IS_RUNNING", "FALSE");
   UpdateLiveBanner("⏸️ SEÑAL DE PAUSA ENVIADA", "#FFE082", null);
   WriteLog("⏸️ Señal de PAUSE registrada.");
 }
 
-// --- CATÁLOGO DE LOS 3 PROGRAMAS DEMOSTRATIVOS (AUTO-ENSAMBLAN Y AUTO-CARGAN A RAM) ---
+// ============================================================================
+// 5. CATÁLOGO OFICIAL DE 3 PROGRAMAS DEMO / OFFICIAL 3 DEMO PROGRAMS
+// ============================================================================
+
+/** Programa 1: Bucle aritmético decreciente con CX y salto JNZ. */
 function CargarCatalogoProg1() {
   const ideLines = [
     ["1",  "INICIO", "MOV AX, imm",     "00h",   ""],
@@ -889,9 +988,10 @@ function CargarCatalogoProg1() {
     ["10", "",       "STORE [mem], AX", "80h",   ""],
     ["11", "FIN",    "HLT",             "",      ""]
   ];
-  VolcarProgramaEnIDE(ideLines, "00", "FIFO", "LACANASO", "Programa 1: Cálculo Aritmético con Bucles y 4 Registros");
+  VolcarProgramaEnIDE(ideLines, "00", "FIFO", "LACANAZO", "Programa 1: Cálculo Aritmético con Bucles y 4 Registros");
 }
 
+/** Programa 2: Eco interactivo desde Teclado FIFO (0xF0–0xF7) hacia LCD 8×1 (0xF8–0xFF). */
 function CargarCatalogoProg2() {
   const ideLines = [
     ["1", "INICIO",  "MOV CX, imm",   "05h",     ""],
@@ -905,6 +1005,7 @@ function CargarCatalogoProg2() {
   VolcarProgramaEnIDE(ideLines, "00", "FIFO", "HOLA!", "Programa 2: Eco Interactivo Teclado FIFO ➔ Pantalla LCD 8x1");
 }
 
+/** Programa 3: Estrés de caché L1/L2 y Page Faults con Write-Back hacia Swap. */
 function CargarCatalogoProg3() {
   const ideLines = [
     ["1",  "INICIO", "MOV AX, imm",     "AAh",    ""],
@@ -920,6 +1021,7 @@ function CargarCatalogoProg3() {
   VolcarProgramaEnIDE(ideLines, "00", "FIFO", "SWAP", "Programa 3: Estrés de Caché L1/L2 y Page Faults con Write-Back");
 }
 
+/** Carga un programa en el Editor IDE, lo ensambla e inyecta automáticamente en RAM. */
 function VolcarProgramaEnIDE(ideLines, pcInicial, politica, textoTeclado, tituloProg) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const editorSheet = getSheet(UI_CONFIG.SHEETS.EDITOR);
@@ -933,15 +1035,14 @@ function VolcarProgramaEnIDE(ideLines, pcInicial, politica, textoTeclado, titulo
 
   const ideRange = editorSheet.getRange(UI_CONFIG.EDITOR.IDE_RANGE);
   ideRange.clearContent().setBackground("#FFFFFF");
-  ideRange.setNumberFormat('@').setValues(emptyIDE);
+  ideRange.setNumberFormat("@").setValues(emptyIDE);
   editorSheet.getRange(4, 1, 35, 1).setBackground("#F1F5F9").setHorizontalAlignment("center");
 
   editorSheet.getRange(UI_CONFIG.EDITOR.ACTIVE_PROG_CELL).setValue(tituloProg);
-  editorSheet.getRange(UI_CONFIG.EDITOR.START_PC_CELL).setNumberFormat('@').setValue(pcInicial);
+  editorSheet.getRange(UI_CONFIG.EDITOR.START_PC_CELL).setNumberFormat("@").setValue(pcInicial);
   editorSheet.getRange(UI_CONFIG.EDITOR.POLICY_CELL).setValue(politica);
   editorSheet.getRange(UI_CONFIG.EDITOR.INIT_KBD_CELL).setValue(textoTeclado);
 
-  // Ensamblar e inyectar automáticamente en la RAM de Hoja 1
   if (BtnEnsamblarIDE()) {
     BtnLoad();
     if (mainSheet) ss.setActiveSheet(mainSheet);
@@ -951,12 +1052,15 @@ function VolcarProgramaEnIDE(ideLines, pcInicial, politica, textoTeclado, titulo
     );
   }
 }
+
 // ============================================================================
-// MÓDULO EDITOR CRUD PERSISTENTE (TAREA #37 - EXAMEN FINAL)
+// 6. MÓDULO EDITOR CRUD PERSISTENTE (TAREA #37 — EXAMEN FINAL)
+// PERSISTENT CRUD PROGRAM MANAGER ON Catalogo_Programas
 // ============================================================================
 
 /**
  * Lee todos los programas almacenados en la hoja Catalogo_Programas.
+ * Reads all persisted programs from the Catalogo_Programas sheet.
  */
 function GetAllCatalogPrograms() {
   const catSheet = EnsureCatalogSheetExists();
@@ -978,11 +1082,10 @@ function GetAllCatalogPrograms() {
     .filter(p => p.id !== "" && p.name !== "");
 }
 
-/**
- * Extrae únicamente las líneas con contenido del IDE en la pestaña Editor.
- */
+/** Extrae únicamente las líneas activas del IDE / Extracts non-empty lines from the IDE grid. */
 function ExtractCurrentIDELines() {
   const editorSheet = getSheet(UI_CONFIG.SHEETS.EDITOR);
+  if (!editorSheet) return [];
   const rows = editorSheet.getRange(UI_CONFIG.EDITOR.IDE_RANGE).getValues();
   const compact = [];
   for (let i = 0; i < rows.length; i++) {
@@ -996,14 +1099,13 @@ function ExtractCurrentIDELines() {
   return compact;
 }
 
-/**
- * CRUD 1 - CREATE: Crea un nuevo programa desde cero y lo registra en Catalogo_Programas.
- */
+/** CRUD 1 — CREATE: Crea un programa nuevo desde cero y lo registra en Catalogo_Programas. */
 function BtnCRUD_NuevoPrograma() {
   const ui = SpreadsheetApp.getUi();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const catSheet = EnsureCatalogSheetExists();
   const editorSheet = getSheet(UI_CONFIG.SHEETS.EDITOR);
+  if (!editorSheet) return;
 
   const nameResp = ui.prompt(
     "🆕 Crear Nuevo Programa (CRUD)",
@@ -1025,7 +1127,6 @@ function BtnCRUD_NuevoPrograma() {
   if (descResp.getSelectedButton() !== ui.Button.OK) return;
   const progDesc = descResp.getResponseText().trim() || "Programa personalizado del usuario";
 
-  // Plantilla inicial limpia y válida en la ISA
   const starterLines = [
     ["1", "INICIO", "MOV AX, imm", "05h", ""],
     ["2", "", "ADD AX, BX", "", ""],
@@ -1039,14 +1140,13 @@ function BtnCRUD_NuevoPrograma() {
   ];
   catSheet.appendRow(newRow);
 
-  // Cargar la plantilla en el Editor para que el usuario lo edite
   const emptyIDE = Array.from({ length: 35 }, (_, idx) => [String(idx + 1), "", "", "", ""]);
   starterLines.forEach((line, i) => { emptyIDE[i] = line; });
 
   const ideRange = editorSheet.getRange(UI_CONFIG.EDITOR.IDE_RANGE);
-  ideRange.clearContent().setBackground("#FFFFFF").setNumberFormat('@').setValues(emptyIDE);
+  ideRange.clearContent().setBackground("#FFFFFF").setNumberFormat("@").setValues(emptyIDE);
   editorSheet.getRange(UI_CONFIG.EDITOR.ACTIVE_PROG_CELL).setValue(progName);
-  editorSheet.getRange(UI_CONFIG.EDITOR.START_PC_CELL).setNumberFormat('@').setValue("00");
+  editorSheet.getRange(UI_CONFIG.EDITOR.START_PC_CELL).setNumberFormat("@").setValue("00");
   editorSheet.getRange(UI_CONFIG.EDITOR.POLICY_CELL).setValue("FIFO");
   editorSheet.getRange(UI_CONFIG.EDITOR.INIT_KBD_CELL).setValue("");
 
@@ -1054,13 +1154,12 @@ function BtnCRUD_NuevoPrograma() {
   ss.toast(`Programa "${progName}" (${newId}) creado. Edita el código y usa 'Guardar Cambios'.`, "✅ Creado en Catálogo", 6);
 }
 
-/**
- * CRUD 2 - READ / OPEN: Muestra el catálogo y carga el programa elegido en el Editor.
- */
+/** CRUD 2 — READ / OPEN: Muestra el catálogo y carga el programa elegido en el Editor. */
 function BtnCRUD_AbrirPrograma() {
   const ui = SpreadsheetApp.getUi();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const editorSheet = getSheet(UI_CONFIG.SHEETS.EDITOR);
+  if (!editorSheet) return;
   const programs = GetAllCatalogPrograms();
 
   if (programs.length === 0) {
@@ -1096,9 +1195,9 @@ function BtnCRUD_AbrirPrograma() {
   }
 
   const ideRange = editorSheet.getRange(UI_CONFIG.EDITOR.IDE_RANGE);
-  ideRange.clearContent().setBackground("#FFFFFF").setNumberFormat('@').setValues(emptyIDE);
+  ideRange.clearContent().setBackground("#FFFFFF").setNumberFormat("@").setValues(emptyIDE);
   editorSheet.getRange(UI_CONFIG.EDITOR.ACTIVE_PROG_CELL).setValue(selected.name);
-  editorSheet.getRange(UI_CONFIG.EDITOR.START_PC_CELL).setNumberFormat('@').setValue(selected.pc);
+  editorSheet.getRange(UI_CONFIG.EDITOR.START_PC_CELL).setNumberFormat("@").setValue(selected.pc);
   editorSheet.getRange(UI_CONFIG.EDITOR.POLICY_CELL).setValue(selected.policy);
   editorSheet.getRange(UI_CONFIG.EDITOR.INIT_KBD_CELL).setValue(selected.kbd);
 
@@ -1107,14 +1206,13 @@ function BtnCRUD_AbrirPrograma() {
   ss.toast(`"${selected.name}" cargado en el Editor. Puedes modificarlo, guardarlo o ejecutarlo.`, "📂 Programa Abierto", 5);
 }
 
-/**
- * CRUD 3 - UPDATE: Guarda de forma persistente las modificaciones del programa actual en el catálogo.
- */
+/** CRUD 3 — UPDATE: Guarda de forma persistente las modificaciones del programa actual. */
 function BtnCRUD_GuardarCambios() {
   const ui = SpreadsheetApp.getUi();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const catSheet = EnsureCatalogSheetExists();
   const editorSheet = getSheet(UI_CONFIG.SHEETS.EDITOR);
+  if (!editorSheet) return;
 
   const currentName = (editorSheet.getRange(UI_CONFIG.EDITOR.ACTIVE_PROG_CELL).getValue() || "").toString().trim();
   if (!currentName) {
@@ -1138,7 +1236,7 @@ function BtnCRUD_GuardarCambios() {
   const existing = programs.find(p => p.name.toLowerCase() === currentName.toLowerCase());
 
   if (existing) {
-    catSheet.getRange(existing.rowIndex, 4, 1, 4).setNumberFormat('@').setValues([[pcVal, polVal, kbdVal, jsonCode]]);
+    catSheet.getRange(existing.rowIndex, 4, 1, 4).setNumberFormat("@").setValues([[pcVal, polVal, kbdVal, jsonCode]]);
     catSheet.getRange(existing.rowIndex, 9).setValue(stamp);
     ss.toast(`Cambios guardados permanentemente en "${existing.name}" (${existing.id}).`, "💾 Guardado (Update)", 5);
   } else {
@@ -1148,9 +1246,7 @@ function BtnCRUD_GuardarCambios() {
   }
 }
 
-/**
- * CRUD 4 - DELETE: Elimina un programa del catálogo exigiendo confirmación explícita (YES/NO).
- */
+/** CRUD 4 — DELETE: Elimina un programa del catálogo exigiendo confirmación explícita YES/NO. */
 function BtnCRUD_EliminarPrograma() {
   const ui = SpreadsheetApp.getUi();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
