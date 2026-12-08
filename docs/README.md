@@ -1,310 +1,305 @@
-# ⚡ Simulador Avanzado de CPU y Jerarquía de Memoria de 8 Bits (Parcial 2)
+<div align="center">
 
-> **Equipo:** **LACANASSO**  
-> **Asignatura:** Arquitectura de Computadoras  
-> **Integrantes:**  
-> - **David Torrico** (`@DavidTorricoVe`) — *Arquitectura CPU, ALU 8-Bit, Buses Tri-Estado (High-Z), Periféricos E/S, IDE Ensamblador de 2 Pasadas y Documentación.*  
-> - **Jorge** (`@jorgeagch`) — *RAM Paginada en 8 Marcos, Memoria Virtual (512B) y Swap, Unidad de Gestión de Memoria (MMU), Page Fault Handler, Jerarquía de Caché (L1I, L1D, L2), Ergonomía de Menú UI y QA.*  
->
-> 🔗 **Enlace al Simulador Interactivo en Google Sheets:** [https://docs.google.com/spreadsheets/d/1GSkjrYjDr-xYP_vY09SOu5YP6mDYAkPklD_ZkgIGQ4E/edit?usp=sharing]  
+<img src="docs/logo.jpg" alt="Equipo Lacanazzo" width="110" />
 
-> 🌐 **English Version:** [Read Technical Documentation in English (`README_EN.md`)](./README_EN.md)
+# Simulador CPU de 8 Bits, Editor CRUD & Módulo Cuántico — Equipo Lacanazzo
 
----
+**Universidad Católica Boliviana "San Pablo" — Sede Santa Cruz**  
+**Carrera:** Ingeniería de Software · **Materia:** Arquitectura de Computadores (SIS-131)  
+**Docente:** Ing. Paulo César Loayza Carrasco
 
-## 📋 Índice de Contenidos
-1. [Resumen Ejecutivo del Proyecto](#1-resumen-ejecutivo-del-proyecto)
-2. [Diagramas de Arquitectura del Sistema (Mermaid)](#2-diagramas-de-arquitectura-del-sistema-mermaid)
-3. [Arquitectura Modular de 5 Archivos en Google Apps Script (Cero Hardcoding)](#3-arquitectura-modular-de-5-archivos-en-google-apps-script-cero-hardcoding)
-4. [Especificación Matemática de la Jerarquía de Memoria y MMU](#4-especificación-matemática-de-la-jerarquía-de-memoria-y-mmu)
-5. [Micro-Palabra de Control (18 Señales) y Buffers Tri-Estado (High-Z)](#5-micro-palabra-de-control-18-señales-y-buffers-tri-estado-high-z)
-6. [Periféricos Mapeados en Memoria (Memory-Mapped I/O)](#6-periféricos-mapeados-en-memoria-memory-mapped-io)
-7. [IDE Ensamblador de Dos Pasadas y Verificador de Sintaxis](#7-ide-ensamblador-de-dos-pasadas-y-verificador-de-sintaxis)
-8. [Repertorio de Instrucciones Dinámico (Tabla ISA)](#8-repertorio-de-instrucciones-dinámico-tabla-isa)
-9. [Catálogo de los 3 Programas Demostrativos Oficiales](#9-catálogo-de-los-3-programas-demostrativos-oficiales)
-10. [Manual de Uso y Ejecución Paso a Paso](#10-manual-de-uso-y-ejecución-paso-a-paso)
+[![Portal Web](https://img.shields.io/badge/🌐_Portal_Web_Interactivo-GitHub_Pages-0F766E?style=for-the-badge)](https://davidtorricove.github.io/lacanasso-simulador-cpu-p2/)
+[![Simulador CPU](https://img.shields.io/badge/📊_Simulador_CPU-Google_Sheets-16A34A?style=for-the-badge)](https://docs.google.com/spreadsheets/d/1GSkjrYjDr-xYP_vY09SOu5YP6mDYAkPklD_ZkgIGQ4E/edit?usp=sharing)
+[![Playlist YouTube](https://img.shields.io/badge/📺_16_Cápsulas_de_Video-Playlist_YouTube-DC2626?style=for-the-badge)](https://youtube.com/playlist?list=PLPkbobnyJ0U0&si=nutW8Xklcb0vhmim)
+[![Tablero Kanban](https://img.shields.io/badge/📋_Tablero_Kanban-GitHub_Projects-0F172A?style=for-the-badge)](https://github.com/DavidTorricoVe/lacanasso-simulador-cpu-p2/projects)
 
----
+![Arquitectura](https://img.shields.io/badge/CPU-Von_Neumann_8--Bits-0E7490?style=flat-square)
+![Buses](https://img.shields.io/badge/Micro--Palabra-19_Señales_%7C_High--Z-14B8A6?style=flat-square)
+![ISA](https://img.shields.io/badge/ISA-13_Opcodes_%7C_Ensamblador_2--Pasadas-C2410C?style=flat-square)
+![Memoria](https://img.shields.io/badge/Memoria-L1%2FL2_%2B_256B_RAM_%2B_512B_Swap-2563EB?style=flat-square)
+![Qiskit](https://img.shields.io/badge/Qiskit-Estado_Bell_1024_Shots_%7C_15_mK-7E22CE?style=flat-square)
 
-## 1. Resumen Ejecutivo del Proyecto
+[**📖 Read in English (`README_EN.md`)**](./README_EN.md)
 
-El **Simulador Avanzado de CPU y Memoria de 8 Bits — Equipo Lacanasso** es un entorno de hardware virtualizado e interactivo desarrollado sobre **Google Sheets** y **Google Apps Script**. Evoluciona la arquitectura base del Parcial 1 hacia un computador completo con jerarquía de memoria multinivel, paginación bajo demanda y entrada/salida mapeada en memoria, respetando estrictamente el principio de **Cero Hardcoding (100% conducido por tablas)**.
-
-### Características Principales Implementadas:
-* **CPU de 8 Bits con 4 Registros de Propósito General:** Incorpora los registros `AX` (Acumulador), `BX` (Base), `CX` (Contador de bucles) y `DX` (Datos e E/S), junto con los registros de sistema `PC` ($9\text{ bits}$ virtuales), `IR`, `MAR` ($9\text{ bits}$) y `MDR`, más el registro de estado con banderas `ZF` (*Zero Flag*), `CF` (*Carry Flag*) y `SF` (*Sign Flag*).
-* **Unidad Aritmético-Lógica (ALU) con Monitor Binario en Vivo:** Soporta `ADD`, `SUB`, `INC`, `DEC`, `CMP`, `AND`, `OR` y `XOR`, mostrando en tiempo real las entradas, el resultado hexadecimal/decimal y la operación en binario de $8\text{ bits}$.
-* **Infraestructura de 4 Buses Independientes y 18 Señales Tri-Estado (`High-Z`):** Separa el **Bus Interno del CPU**, **Bus de Direcciones**, **Bus de Datos** y **Bus de Control**, gobernados por una micro-palabra de $18\text{ señales}$ que valida físicamente la existencia de un único emisor activo por micro-operación.
-* **Jerarquía de Memoria Caché Multinivel:** Nivel 1 con arquitectura **Harvard separada** (`L1I` de $8\text{ Bytes}$ para instrucciones y `L1D` de $8\text{ Bytes}$ para datos) y Nivel 2 **Unificado** (`L2` de $32\text{ Bytes}$ organizada en $4\text{ líneas}$ de $8\text{ Bytes}$), con cálculo automático de `Hits`, `Misses` y `Hit Rate (%)`.
-* **Memoria Física en 8 Marcos y Memoria Virtual Paginada (Swap):** Memoria RAM principal de $256\text{ Bytes}$ dividida en **$8\text{ Marcos de Página}$ (`Marco 0` a `Marco 7`) de $32\text{ Bytes}$**, respaldada por un espacio de **Memoria Virtual de $512\text{ Bytes}$ ($16\text{ Páginas Virtuales}$ de $32\text{ Bytes}$)** alojado en la pestaña `Memoria_Virtual_Swap`.
-* **Unidad de Gestión de Memoria (MMU) e Interrupción de `Page Fault`:** Traducción automática de direcciones virtuales de $9\text{ bits}$ a direcciones físicas de $8\text{ bits}$, detección de páginas ausentes ($\text{Bit } P = 0$), alerta visual de interrupción en rojo y algoritmos de reemplazo configurables (**`FIFO`** y **`LRU`**) con política *Write-Back* al área de Swap cuando $\text{Dirty Bit} = 1$.
-* **Periféricos Interactivos de E/S Mapeados en el `Marco 7`:** Cola circular **FIFO de Teclado de $8\text{ Bytes}$** (`F0h`–`F7h`, controlada por `En_KBD` e instrucción `IN`) y **Buffer de Video VRAM de $8\text{ Bytes}$** (`F8h`–`FFh`, controlado por `Ld_LCD` e instrucción `OUT`) conectado a una **Pantalla LCD Alfanumérica $8\times 1$**.
+</div>
 
 ---
 
-## 2. Diagramas de Arquitectura del Sistema (Mermaid)
+## 1. Visión General del Proyecto
 
-### 2.1. Arquitectura General del Procesador, Buses y Periféricos
+Plataforma educativa abierta desarrollada como proyecto integrador del Examen Final de **Arquitectura de Computadores (SIS-131)**. Consolida un **procesador Von Neumann de 8 bits** diseñado en **Google Sheets + Google Apps Script (GAS)** con depuración visual en vivo a través de 4 buses tri-estado (`High-Z`), una jerarquía de caché multinivel (**L1I / L1D / L2**), **memoria virtual paginada con Swap**, periféricos mapeados en memoria (**Teclado FIFO + LCD 8×1**), un **Editor de Programas CRUD persistente con ensamblador de 2 pasadas**, y un **módulo de Computación Cuántica en Python con Qiskit (`AerSimulator`)** acompañado de investigación técnica sobre hardware criogénico.
+
+---
+
+## 2. Equipo de Ingeniería — Equipo Lacanazzo
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://github.com/DavidTorricoVe">
+        <img src="https://github.com/DavidTorricoVe.png" width="115" alt="David Rodrigo Torrico Vera" /><br />
+        <h3>David Rodrigo Torrico Vera</h3>
+      </a>
+      <a href="https://github.com/DavidTorricoVe">
+        <img src="https://img.shields.io/badge/GitHub-@DavidTorricoVe-0F766E?style=flat-square&logo=github" />
+      </a>
+      <br />
+      <sub><b>Ingeniería de Software (UCB San Pablo) · Ingeniero Comercial</b></sub>
+      <p align="left">
+        <br />
+        🔹 <b>Microarquitectura CPU &amp; Buses Tri-Estado:</b> Interconexión de los 4 buses, aislamiento eléctrico estricto <code>[High-Z]</code> y micro-palabra de 19 señales de control.<br />
+        🔹 <b>ISA, Ensamblador 2 Pasadas &amp; IDE CRUD:</b> Repertorio de 13 opcodes, resolución de etiquetas y gestión persistente CRUD en <code>Catalogo_Programas</code>.<br />
+        🔹 <b>Periféricos Memory-Mapped I/O:</b> Cola circular FIFO de Teclado Virtual (<code>0xF0–0xF7</code>) y VRAM de Pantalla LCD 8×1 (<code>0xF8–0xFF</code>).<br />
+        🔹 <b>Portal Web &amp; Investigación Criogénica:</b> Portal bilingüe en GitHub Pages, estudio de refrigeración a 15 mK y <b>Cápsulas Pares 1, 2, 5 y 6</b>.
+      </p>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://github.com/jorgeagch">
+        <img src="https://github.com/jorgeagch.png" width="115" alt="Jorge Aguirre" /><br />
+        <h3>Jorge Aguirre</h3>
+      </a>
+      <a href="https://github.com/jorgeagch">
+        <img src="https://img.shields.io/badge/GitHub-@jorgeagch-C2410C?style=flat-square&logo=github" />
+      </a>
+      <br />
+      <sub><b>Ingeniería de Software (UCB San Pablo)</b></sub>
+      <p align="left">
+        <br />
+        🔸 <b>Jerarquía de Caché Multinivel:</b> Caché Harvard dividida en <b>L1I (8B) / L1D (8B)</b>, caché <b>L2 unificada (32B)</b>, análisis de localidad y telemetría de Hit/Miss Rate.<br />
+        🔸 <b>Memoria Virtual Paginada &amp; MMU:</b> Espacio virtual de 512B (16 páginas) sobre 256B de RAM física (8 marcos), Tabla de Marcos (<code>P</code>, <code>Dirty</code>), Fallos de Página, Write-Back y Swap.<br />
+        🔸 <b>Estabilidad GAS &amp; QA:</b> Validación de límites de memoria, pruebas de estrés virtual (Programa 3) y optimización de velocidad en Modo Turbo.<br />
+        🔸 <b>Computación Cuántica &amp; Gestión Ágil:</b> Simulación en Python con <b>IBM Qiskit / AerSimulator</b> (<code>bell_state_simulator.py</code>, 1024 shots), flujo Kanban/Gitflow y <b>Cápsulas Pares 3, 4, 7 y 8</b>.
+      </p>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 3. Diagrama de Microarquitectura (Mermaid)
+
 ```mermaid
-graph TB
-    subgraph CPU["🧠 NÚCLEO DEL PROCESADOR (CPU 8 BITS)"]
-        PC["Registro PC (9-bit)"]
-        IR["Registro IR (8-bit)"]
-        MAR["Registro MAR (9-bit)"]
-        MDR["Registro MDR (8-bit)"]
-        
-        subgraph REGS["Banco de 4 Registros Generales"]
-            AX["AX (Acumulador)"]
-            BX["BX (Base)"]
-            CX["CX (Contador)"]
-            DX["DX (Datos / E/S)"]
-        end
-        
-        ALU["⚙️ ALU 8-Bit (ADD, SUB, INC, DEC, CMP, AND, OR, XOR)"]
-        FLAGS["🚩 Banderas: ZF | CF | SF"]
-        CU["🎛️ Unidad de Control y Generador de Micro-Palabra (18 Señales High-Z)"]
-        
-        ALU --> FLAGS
-        REGS <-->|"Bus Interno CPU"| ALU
-        PC & IR & MAR & MDR <-->|"Bus Interno CPU"| REGS
+flowchart TB
+    subgraph CPU["CPU Mononúcleo de 8 Bits (Arquitectura Von Neumann)"]
+        direction LR
+        REGS["Registros de Propósito General<br/>AX · BX · CX · DX (8 bits)"]
+        CTRL["Control y Direccionamiento<br/>PC · IR · MAR · MDR"]
+        ALU["ALU de 8 Bits<br/>FLAGS: ZF · CF · SF"]
+        CU["Unidad de Control<br/>Micro-Palabra de Control (19 señales)"]
+        IBUS[("Bus Interno CPU<br/>(Buffers Tri-Estado / High-Z)")]
+
+        REGS <--> IBUS
+        CTRL <--> IBUS
+        ALU <--> IBUS
+        CU -.->|Señales Enable/Load| REGS
+        CU -.->|Señales Enable/Load| CTRL
+        CU -.->|Operaciones ALU| ALU
     end
 
-    subgraph BUSES["🛣️ INFRAESTRUCTURA DE BUSES DEL SISTEMA"]
-        B_ADDR["Bus de Direcciones (A0-A8 Unidireccional)"]
-        B_DATA["Bus de Datos (D0-D7 Bidireccional Tri-Estado)"]
-        B_CTRL["Bus de Control (Mem_R, Mem_W, En_KBD, Ld_LCD)"]
+    ABUS[("Bus de Direcciones<br/>Unidireccional (9b Virt / 8b Fís)")]
+    DBUS[("Bus de Datos<br/>Bidireccional (8 bits)")]
+    CBUS[("Bus de Control<br/>Mem_R · Mem_W · Clock · Reset · I/O")]
+
+    CTRL --> ABUS
+    CTRL <--> DBUS
+    CU --> CBUS
+
+    subgraph MEM["Jerarquía de Memoria y MMU"]
+        direction TB
+        L1I["Caché L1I (8 Bytes)<br/>1 línea de instrucciones"]
+        L1D["Caché L1D (8 Bytes)<br/>1 línea de datos"]
+        L2["Caché L2 Unificada (32 Bytes)<br/>4 líneas de 8 Bytes"]
+        MMU["MMU + Tabla de Marcos<br/>16 entradas (VPN, P, PFN, Dirty, Ref)"]
+        RAM["RAM Física (256 Bytes · 00h–FFh)<br/>8 Marcos de 32 Bytes"]
+        SWAP["Memoria Virtual / Swap (512 Bytes · 000h–1FFh)<br/>16 Páginas de 32 Bytes"]
+
+        L1I <--> L2
+        L1D <--> L2
+        L2 <--> MMU
+        MMU <--> RAM
+        RAM <-->|Page Fault / Write-Back| SWAP
     end
 
-    subgraph MEM_HIERARCHY["🗄️ JERARQUÍA DE MEMORIA Y PAGINACIÓN"]
-        L1I["⚡ Caché L1I Instrucciones (1 Línea x 8B)"]
-        L1D["⚡ Caché L1D Datos (1 Línea x 8B)"]
-        L2["🗄️ Caché L2 Unificada (4 Líneas x 8B = 32B)"]
-        MMU["🧭 MMU - Tabla de Marcos (16 Entradas VPN 00h-0Fh)"]
-        RAM["💾 RAM Física: 8 Marcos de 32 Bytes (256 Bytes)"]
-        SWAP["💿 Memoria Virtual y Disco Swap: 16 Páginas de 32B (512 Bytes)"]
+    subgraph IO["Periféricos Mapeados en Memoria (RAM)"]
+        KBD["Teclado Virtual FIFO<br/>0xF0 – 0xF7 (8 Bytes) · En_KBD"]
+        LCD["Pantalla LCD 8x1 VRAM<br/>0xF8 – 0xFF (8 Bytes) · Ld_LCD"]
     end
 
-    subgraph IO_SYSTEM["🔌 PERIFÉRICOS MAPEADOS EN MARCO 7 (F0h-FFh)"]
-        KBD["⌨️ Cola FIFO Teclado (8B: F0h-F7h) | Señal En_KBD"]
-        LCD["📟 Pantalla LCD 8x1 VRAM (8B: F8h-FFh) | Señal Ld_LCD"]
-    end
-
-    MAR --> B_ADDR
-    MDR <--> B_DATA
-    CU --> B_CTRL
-
-    B_ADDR --> L1I & L1D & MMU
-    B_DATA <--> L1I & L1D & KBD & LCD
-    L1I & L1D <--> L2
-    L2 <--> MMU
-    MMU -->|"Traducción PFN"| RAM
-    MMU <-->|"Page Fault (FIFO/LRU + Write-Back)"| SWAP
-    RAM <-->|"Mapeo Marco 7"| KBD & LCD
-```
-
-### 2.2. Flujo de Consulta en Caché Multinivel y Manejo de Fallo de Página (MMU)
-```mermaid
-flowchart TD
-    START(["⚡ CPU Solicita Dirección Virtual (vAddr 9 bits)"]) --> CHECK_IO{"¿vAddr está en\nF0h - FFh (E/S)?"}
-    CHECK_IO -- "Sí (No Cacheable)" --> DIRECT_IO["Acceso Directo al Marco 7 de RAM\n(Teclado FIFO o VRAM LCD)"]
-    CHECK_IO -- "No (Memoria Normal)" --> SPLIT_TYPE{"¿Es Fetch de Instrucción\no Acceso a Datos?"}
-
-    SPLIT_TYPE -- "Fetch (PC)" --> CHECK_L1I{"¿Tag coincide en\nCaché L1I (8B) y Valid=1?"}
-    SPLIT_TYPE -- "Datos (LOAD/STORE)" --> CHECK_L1D{"¿Tag coincide en\nCaché L1D (8B) y Valid=1?"}
-
-    CHECK_L1I -- "¡SÍ!" --> HIT_L1["🟢 CACHE HIT EN L1\nIncrementar Hits L1 y entregar Byte al MDR"]
-    CHECK_L1D -- "¡SÍ!" --> HIT_L1
-
-    CHECK_L1I -- "NO (Miss L1I)" --> CHECK_L2{"¿Tag coincide en\nCaché L2 (4x8B) y Valid=1?"}
-    CHECK_L1D -- "NO (Miss L1D)" --> CHECK_L2
-
-    CHECK_L2 -- "¡SÍ!" --> HIT_L2["🟢 CACHE HIT EN L2\nCopiar línea de 8B hacia L1 y entregar Byte"]
-    CHECK_L2 -- "NO (Miss L2)" --> MMU_CALC["🧭 Consultar Tabla de Marcos (MMU)\nVPN = floor(vAddr / 32) | Offset = vAddr % 32"]
-
-    MMU_CALC --> CHECK_P{"¿Bit Presente (P) == 1\nen Tabla MMU?"}
-    CHECK_P -- "P == 1 (En RAM)" --> PHYS_OK["🟢 MMU OK\nCalcular Dir. Física = (PFN * 32) + Offset"]
-
-    CHECK_P -- "P == 0 (Ausente)" --> PAGE_FAULT["🚨 INTERRUPCIÓN: PAGE FAULT\nSeleccionar Víctima (FIFO / LRU) entre Marcos 1..6"]
-    PAGE_FAULT --> CHECK_DIRTY{"¿Página Víctima tiene\nDirty Bit (D) == 1?"}
-    CHECK_DIRTY -- "D == 1 (Modificada)" --> WRITE_BACK["💾 WRITE-BACK AL SWAP\nVolcar los 32B del Marco Físico hacia Memoria_Virtual_Swap"]
-    CHECK_DIRTY -- "D == 0 (Limpia)" --> PAGE_IN
-    WRITE_BACK --> PAGE_IN["📥 PAGE-IN (SWAP ➔ RAM)\nCopiar 32B de nueva página al Marco Físico y poner P=1"]
-
-    PAGE_IN --> PHYS_OK
-    PHYS_OK --> FILL_CACHE["Subir bloque de 8B a L2 y L1\nActualizar Ref=1 (y Dirty=1 si es STORE)"]
-    FILL_CACHE --> END(["✅ Entregar Dato al Bus de Datos / MDR"])
-    HIT_L1 --> END
-    HIT_L2 --> END
-    DIRECT_IO --> END
-```
-
-### 2.3. Flujo del Ensamblador IDE de Dos Pasadas (2-Pass Assembler)
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Usuario as 👨‍💻 Usuario / Docente
-    participant IDE as 📝 Pestaña Editor (IDE A:E)
-    participant ISA as 📖 Pestaña ISA (Diccionario)
-    participant ASM as ⚙️ Motor BtnEnsamblarIDE()
-    participant HEX as 🔢 Tabla Máquina (G:J)
-    participant MEM as 💾 Memoria Virtual y RAM
-
-    Usuario->>IDE: Escribe etiquetas (BUCLE) y mnemónicos (ADD AX, BX / JNZ BUCLE)
-    Usuario->>ASM: Ejecuta "Ensamblar Código del IDE y Cargar a RAM"
-    ASM->>ISA: Carga tabla dinámica de Opcodes y reglas de operandos
-    ASM->>IDE: PASADA 1: Calcula direcciones e indexa Etiquetas en Tabla de Símbolos
-    ASM->>IDE: PASADA 2: Valida sintaxis contra ISA y resuelve saltos simbólicos (BUCLE ➔ 08h)
-    alt Sintaxis Inválida
-        ASM-->>IDE: Pinta celda en ROJO (❌ ERROR SINTAXIS) y detiene la carga
-    else Sintaxis 100% Válida
-        ASM->>IDE: Pinta diagnóstico en VERDE (✅ SINTAXIS OK + Bytes generados)
-        ASM->>HEX: Genera tabla hexadecimal automática en Columnas G:J
-        ASM->>MEM: Inyecta programa en Memoria_Virtual_Swap y Marcos Físicos de RAM
-    end
+    ABUS --> MEM
+    DBUS <--> MEM
+    CBUS --> MEM
+    RAM <--> IO
 ```
 
 ---
 
-## 3. Arquitectura Modular de 5 Archivos en Google Apps Script (Cero Hardcoding)
+## 4. Banco de Registros y Ciclo de Instrucción Canónico
 
-El código fuente del proyecto está estructurado en **5 módulos `.gs` independientes** que comparten el diccionario centralizado `UI_CONFIG`:
+### 4.1 Registros del Sistema
+| Registro | Ancho | Rol Arquitectónico |
+| :--- | :---: | :--- |
+| **`AX`** | 8 bits | Acumulador principal para operaciones aritméticas y lógicas. |
+| **`BX`** | 8 bits | Registro base para operandos y direccionamiento indirecto `[BX]`. |
+| **`CX`** | 8 bits | Registro contador para bucles decrecientes (`DEC CX`, `JNZ`). |
+| **`DX`** | 8 bits | Registro auxiliar de datos para cálculo general y E/S (`IN`/`OUT`). |
+| **`PC`** | 8/9 bits | *Program Counter*: almacena la dirección de la próxima instrucción a buscar. |
+| **`IR`** | 8 bits | *Instruction Register*: retiene el opcode y operandos recuperados. |
+| **`MAR`** | 8/9 bits | *Memory Address Register*: conduce direcciones hacia el Bus de Direcciones externo. |
+| **`MDR`** | 8 bits | *Memory Data Register*: interfaz bidireccional con el Bus de Datos. |
+| **`FLAGS`** | 3 bits | **`ZF`** (*Zero Flag* = 1 si resultado es cero), **`CF`** (*Carry Flag*), **`SF`** (*Sign Flag* si MSB=1). |
 
-| Archivo `.gs` | Responsable | Issues | Propósito y Componentes que Administra |
+### 4.2 Ciclo Canónico de 4 Fases
+1. **Fetch (Búsqueda):** `PC ➔ MAR`, lectura jerárquica (`L1I → L2 → MMU/RAM`), carga en `MDR ➔ IR` e incremento de `PC`.
+2. **Decode (Decodificación):** La Unidad de Control interpreta el opcode en `IR` y prepara las micro-palabras activas.
+3. **Execute (Ejecución):** Los buffers tri-estado enrutan operandos a la ALU o periféricos E/S y actualizan `ZF/CF/SF`.
+4. **Store / Writeback (Almacenamiento):** El resultado se escribe en el registro destino o memoria (`L1D → L2 → RAM`), devolviendo los buses inactivos a **`[High-Z]`**.
+
+---
+
+## 5. Micro-Palabra de Control y Regla de Oro Tri-Estado (`High-Z`)
+
+Cada unidad conectada a un bus emplea un **buffer tri-estado** con tres estados lógicos: **`1`** (Alto), **`0`** (Bajo) y **`High-Z`** (Alta Impedancia / aislamiento eléctrico).
+
+> **Regla de Oro del Hardware:** En cualquier micro-paso de reloj, **estrictamente UN emisor** puede activar su señal `En_*` (`1`) sobre un mismo bus. El resto de componentes permanece en **`High-Z`** para evitar contención de bus o cortocircuitos eléctricos.
+
+| Bit | Señal | Tipo | Micro-Operación Exacta |
+| :---: | :--- | :---: | :--- |
+| `0` | `En_PC` | Enable | Habilita `PC` en el bus para direccionar la siguiente instrucción. |
+| `1` | `Ld_MAR` | Load | Carga en `MAR` la dirección presente en el bus. |
+| `2` | `En_MAR` | Enable | Conduce el contenido de `MAR` al Bus de Direcciones externo. |
+| `3` | `Mem_R` | Control | Dispara una lectura jerárquica de memoria (`L1 → L2 → MMU/RAM`). |
+| `4` | `Mem_W` | Control | Dispara una escritura en memoria (marca *Dirty Bit* en el marco modificado). |
+| `5` | `Ld_MDR` | Load | Captura en `MDR` el byte entrante desde el Bus de Datos o Bus Interno. |
+| `6` | `En_MDR` | Enable | Emite el contenido de `MDR` hacia el bus activo. |
+| `7` | `Ld_IR` | Load | Carga la instrucción buscada desde `MDR` hacia `IR`. |
+| `8` | `En_ALU` | Enable | Libera el resultado de la ALU sobre el Bus Interno CPU. |
+| `9` | `Ld_AX` | Load | Almacena el valor del bus en el acumulador `AX`. |
+| `10` | `En_AX` | Enable | Emite el valor de `AX` hacia el Bus Interno. |
+| `11` | `Ld_BX` | Load | Almacena el valor del bus en `BX`. |
+| `12` | `En_BX` | Enable | Emite el valor de `BX` hacia el Bus Interno. |
+| `13` | `Ld_CX` | Load | Almacena el valor del bus en `CX`. |
+| `14` | `En_CX` | Enable | Emite el valor de `CX` hacia el Bus Interno. |
+| `15` | `Ld_DX` | Load | Almacena el valor del bus en `DX`. |
+| `16` | `En_DX` | Enable | Emite el valor de `DX` hacia el Bus Interno. |
+| `17` | `En_KBD` | Enable | Lee el siguiente byte ASCII desde la cola circular del Teclado hacia el bus. |
+| `18` | `Ld_LCD` | Load | Escribe el carácter ASCII del bus en el buffer VRAM de la Pantalla LCD 8×1. |
+
+---
+
+## 6. Arquitectura del Conjunto de Instrucciones (ISA) y Modos de Direccionamiento
+
+**Modos de direccionamiento soportados:** Inmediato (`MOV AX, 05h`), Por Registro (`ADD AX, BX`), Directo a Memoria (`MOV AX, [20h]`), Indirecto por Registro (`MOV AX, [BX]`) y Saltos por Etiqueta/Relativos (`JNZ LOOP`).
+
+| Opcode (Hex)* | Mnemónico | Sintaxis de Ejemplo | Semántica Operacional | Banderas |
+| :---: | :--- | :--- | :--- | :---: |
+| `0x01` | **`MOV`** | `MOV AX, 05h` / `MOV [dir], AX` | Transfiere valores inmediatos, entre registros o memoria. | — |
+| `0x02` | **`ADD`** | `ADD AX, BX` | Suma origen al destino y guarda el resultado en destino. | `ZF, CF, SF` |
+| `0x03` | **`SUB`** | `SUB AX, BX` | Resta origen al destino y guarda el resultado en destino. | `ZF, CF, SF` |
+| `0x04` | **`INC`** | `INC AX` | Incrementa en 1 el registro destino. | `ZF, SF` |
+| `0x05` | **`DEC`** | `DEC CX` | Decrementa en 1 el registro destino (control de bucles). | `ZF, SF` |
+| `0x06` | **`CMP`** | `CMP AX, BX` | Evalúa `AX - BX` actualizando banderas sin alterar `AX`. | `ZF, CF, SF` |
+| `0x07` | **`JMP`** | `JMP ETIQUETA` | Salto incondicional cargando la dirección destino en `PC`. | — |
+| `0x08` | **`JZ`** | `JZ FIN` | Salta a la etiqueta/dirección si `ZF = 1`. | — |
+| `0x09` | **`JNZ`** | `JNZ LOOP` | Salta a la etiqueta/dirección si `ZF = 0`. | — |
+| `0x0A` | **`IN`** | `IN AX` | Extrae un carácter ASCII de la cola FIFO del Teclado (`0xF0–0xF7`). | `ZF` |
+| `0x0B` | **`OUT`** | `OUT AX` | Envía un carácter ASCII a la VRAM de la LCD 8×1 (`0xF8–0xFF`). | — |
+| `0x0C` | **`NOP`** | `NOP` | Consume un ciclo de reloj sin modificar el estado. | — |
+| `0x0D` | **`HLT`** | `HLT` | Detiene limpiamente el reloj y finaliza la ejecución. | — |
+
+*\*Nota: El ensamblador de 2 pasadas en `04_Perifericos_Y_Control.gs` resuelve etiquetas en la Pasada 1 y emite los bytes de código máquina en la Pasada 2.*
+
+---
+
+## 7. Mapas de Memoria, Caché Multinivel y Memoria Virtual Paginada
+
+### 7.1 Jerarquía de Caché (Harvard Dividida L1 + L2 Unificada)
+| Nivel | Capacidad | Organización | Rol |
+| :--- | :---: | :--- | :--- |
+| **L1I (Instrucciones)** | **8 Bytes** | 1 línea × 8 Bytes | Dedicada a búsquedas de instrucciones desde `PC`. |
+| **L1D (Datos)** | **8 Bytes** | 1 línea × 8 Bytes | Dedicada a lecturas y escrituras de operandos. |
+| **L2 (Unificada)** | **32 Bytes** | 4 líneas × 8 Bytes (1 bloque) | Buffer intermedio entre L1 y RAM física con telemetría de Hit/Miss Rate en vivo. |
+
+### 7.2 Mapa de RAM Física (256 Bytes · `00h–FFh`)
+| Rango Hex | Marco | Tamaño | Asignación |
 | :--- | :---: | :---: | :--- |
-| **`01_Config_Y_Buses.gs`** | David | #1–#4 | Define `UI_CONFIG` (coordenadas de las 4 hojas y paleta de colores corporativa), estado de los 8 registros (`PC`, `IR`, `MAR`, `MDR`, `AX`, `BX`, `CX`, `DX`), banderas (`ZF`, `CF`, `SF`), la ALU de 8 bits con monitor binario, el motor anti-timeout `SmartWait`/`TURBO_MODE` y el validador de las 18 señales `High-Z`. |
-| **`02_Memoria_Y_Virtual.gs`** | Jorge | #5–#8 | Administra el acceso físico a los **8 Marcos de RAM** ($256\text{ B}$), las **16 Páginas de Memoria Virtual y Swap** ($512\text{ B}$), el traductor matemático `MMU_Translate()`, el manejador de interrupción `HandlePageFault()` con reemplazo **`FIFO`/`LRU`** y la bitácora de *Write-Back*. |
-| **`03_Cache_Jerarquia.gs`** | Jorge | #9–#10 | Controla la jerarquía de caché multinivel (`L1I` de $8\text{ B}$, `L1D` de $8\text{ B}$ y `L2` de $32\text{ B}$), la política *Write-Allocate* / *Write-Through* y el cálculo en vivo de `Hits`, `Misses` y `Hit Rate (%)`. |
-| **`04_Perifericos_Y_Control.gs`** | David & Jorge | #11–#16 | Implementa los periféricos mapeados en memoria (Cola FIFO de Teclado en `F0h`–`F7h` y Pantalla LCD $8\times 1$ en `F8h`–`FFh`), el **Ensamblador IDE de Dos Pasadas**, el **Verificador de Sintaxis ISA**, el ciclo de instrucción conducido por tabla (`Fetch`, `Decode`, `Execute`, `Store`), los controles de ejecución (`Step`, `Run`, `Pause`, `Reset`) y los 3 programas del catálogo. |
-| **`05_Constructor_Diseno_UI.gs`** | Jorge & David | #1, #16 | Integra el menú superior interactivo `onOpen()` (`⚡ SIMULADOR LACANASSO`), los ayudantes de estilo de tarjetas `StyleCard()` y la función de sincronización visual de buses y paneles de la consola. |
+| `0x00 – 0xDF` | Marcos 0 al 6 | 224 Bytes | Páginas residentes de código y datos de usuario (32 Bytes por marco). |
+| `0xE0 – 0xEF` | Marco 7 (bajo) | 16 Bytes | Área general de datos/trabajo dentro del Marco 7. |
+| `0xF0 – 0xF7` | Marco 7 (Entrada) | 8 Bytes | **Cola Circular de Teclado (Ring Buffer)** (`En_KBD`). |
+| `0xF8 – 0xFF` | Marco 7 (Salida) | 8 Bytes | **Buffer de Video LCD 8×1 (VRAM)** (`Ld_LCD`). |
+
+### 7.3 Memoria Virtual Paginada (Swap: 512 Bytes · `000h–1FFh`) y Flujo de Page Fault
+- **Paginación:** 16 Páginas Virtuales (`VPN 0–15`, 32 Bytes c/u) mapeadas sobre 8 Marcos Físicos (`PFN 0–7`).
+- **Tabla de Marcos:** 16 entradas visibles rastreando `VPN`, Bit Presente (`P`), `PFN`, `Dirty Bit` y Bit de Referencia (`Ref`).
+- **Secuencia de Fallo de Página (*Page Fault*):**
+  1. La CPU solicita una dirección virtual cuya entrada en la Tabla de Marcos tiene **`P = 0`**.
+  2. La MMU pausa el reloj, resalta la alerta de *Page Fault* y selecciona un marco víctima mediante **FIFO / LRU**.
+  3. Si **`Dirty Bit = 1`**, la MMU ejecuta **Write-Back** guardando los 32 bytes modificados en el disco **Swap**.
+  4. Se carga la página solicitada (32 Bytes) desde Swap hacia RAM, se actualiza `P = 1` y la ejecución continúa.
 
 ---
 
-## 4. Especificación Matemática de la Jerarquía de Memoria y MMU
+## 8. Estructura del Repositorio, Editor CRUD y Guía Rápida
 
-### 4.1. Traducción de Direcciones Virtuales a Físicas (MMU)
-El procesador opera con direcciones virtuales de $9\text{ bits}$ ($\text{VAddr} \in [0, 511]$, o $\text{000h}$ a $\text{1FFh}$), mientras que la RAM física posee $8\text{ bits}$ de direccionamiento ($\text{PAddr} \in [0, 255]$, o $\text{00h}$ a $\text{FFh}$). Dado un tamaño de página y de marco fijo de $32\text{ Bytes}$ ($2^5\text{ Bytes}$):
+### 8.1 Archivos Clave
+| Archivo / Carpeta | Responsabilidad |
+| :--- | :--- |
+| `01_Config_Y_Buses.gs` | Constantes UI, depurador visual de 4 buses (`AnimateBusTransfer`, `ResetBusesToHighZ`) y Modo Turbo. |
+| `02_Memoria_Y_Virtual.gs` | RAM física, Swap de 512B, MMU, Page Faults, validador de límites (`ValidateMemoryBounds`) y control de velocidad (`SetExecutionSpeed`). |
+| `03_Cache_Jerarquia.gs` | Controlador `HierarchicalMemoryRead`, lógica L1I/L1D/L2 y contadores Hit/Miss en tiempo real. |
+| `04_Perifericos_Y_Control.gs` | Motor CPU, ALU, ensamblador de 2 pasadas, Teclado FIFO, LCD 8×1 y **Editor de Programas CRUD persistente**. |
+| `05_Constructor_Diseno_UI.gs` | Constructor automático de hojas, estilos, menú `onOpen()` e inicialización de `Catalogo_Programas`. |
+| `quantum/` | Simulador Qiskit (`bell_state_simulator.py`), `requirements.txt`, `bell_circuit.png` y `bell_histogram.png`. |
+| `docs/` | Portal Web (`index.html`), investigación criogénica bilingüe (`QUANTUM_CRYOGENIC_ES/EN.md`), diapositivas y recursos gráficos. |
 
-$$\text{VPN (Número de Página Virtual)} = \left\lfloor \frac{\text{VAddr}}{32} \right\rfloor \quad \in [0, 15]$$
-
-$$\text{Offset (Desplazamiento dentro de la Página)} = \text{VAddr} \bmod 32 \quad \in [0, 31]$$
-
-Si en la Tabla de Marcos el bit de presencia cumple $P = 1$, la dirección física final de $8\text{ bits}$ se obtiene a partir del Marco de Página Físico asignado ($\text{PFN} \in [0, 7]$):
-
-$$\text{PAddr (Dirección Física)} = (\text{PFN} \times 32) + \text{Offset}$$
-
-### 4.2. Direccionamiento de Líneas de Caché ($L1I$, $L1D$ y $L2$)
-Cada línea de caché almacena un bloque contiguo de $8\text{ Bytes}$:
-
-$$\text{Tag (Etiqueta de Bloque)} = \left\lfloor \frac{\text{VAddr}}{8} \right\rfloor, \qquad \text{Byte Offset} = \text{VAddr} \bmod 8 \quad \in [0, 7]$$
-
-Para la caché unificada $L2$ ($32\text{ Bytes} = 4\text{ líneas de } 8\text{ Bytes}$), el índice de línea se determina por correspondencia modular:
-
-$$\text{Índice de Línea } L2 = \text{Tag} \bmod 4 \quad \in \{0, 1, 2, 3\}$$
-
-$$\text{Hit Rate (\%)} = \left( \frac{\text{Hits}}{\text{Hits} + \text{Misses}} \right) \times 100\%$$
+### 8.2 Operación del Simulador y Editor CRUD
+1. Abre el [Simulador en Google Sheets](https://docs.google.com/spreadsheets/d/1GSkjrYjDr-xYP_vY09SOu5YP6mDYAkPklD_ZkgIGQ4E/edit?usp=sharing) (haz una copia personal para ejecutar scripts).
+2. En el menú superior **`CPU Lacanasso`**, presiona **Inicializar Interfaz** para poblar `Catalogo_Programas` con los 3 programas oficiales de demostración (*1. Bucle Aritmético JNZ*, *2. Teclado FIFO a LCD 8×1*, *3. Estrés de Memoria Virtual*).
+3. **Operaciones CRUD:** Usa **Nuevo Programa**, **Abrir Programa**, **Guardar Cambios** y **Eliminar Programa** (protegido con cuadro de confirmación explícita `YES/NO`).
+4. **Controles de Ejecución:** Haz clic en **Ensamblar**, elige el retardo (`0 ms` Turbo, `40 ms` Normal, `150 ms` Didáctico) y controla la ejecución con **`STEP`**, **`RUN`**, **`PAUSE`** o **`RESET`**.
 
 ---
 
-## 5. Micro-Palabra de Control (18 Señales) y Buffers Tri-Estado (`High-Z`)
+## 9. Módulo de Computación Cuántica (Qiskit) y Hardware Criogénico
 
-En cada micro-operación del ciclo de instrucción, el vector de control en el rango `A25:D42` de `Hoja 1` conmuta sus celdas entre **`1`** (activo, en verde `#00E676`) y **`Hi-Z`** (alta impedancia, en gris `#E2E8F0`), garantizando que nunca existan dos emisores simultáneos en el bus:
+- **Informe Completo Bilingüe:** [Español (`docs/QUANTUM_CRYOGENIC_ES.md`)](./docs/QUANTUM_CRYOGENIC_ES.md) · [English (`docs/QUANTUM_CRYOGENIC_EN.md`)](./docs/QUANTUM_CRYOGENIC_EN.md).
+- **Fundamento Criogénico:** Los qubits superconductores Transmon operan en microondas (~4–6 GHz) y requieren enfriamiento escalonado dentro de un **refrigerador de dilución ³He/⁴He** (`50 K → 4 K → 800 mK → 100 mK → 10–15 mK`) para garantizar $k_B T \ll \hbar\omega$, protegiendo **$T_1$** (relajación térmica) y **$T_2$** (coherencia de fase).
+- **Circuito del Estado de Bell $|\Phi^+\rangle = \frac{|00\rangle + |11\rangle}{\sqrt{2}}$:** Implementado en `quantum/bell_state_simulator.py` aplicando **Hadamard ($H$)** en $q_0$ seguido de **$CNOT(q_0 \to q_1)$**, ejecutado con **1024 shots** en `AerSimulator`.
+- **Resultados Experimentales Verificados:**
+  - `|00⟩`: **499 shots (48.7%)** · `|11⟩`: **525 shots (51.3%)**
+  - `|01⟩`: **0 shots (0.0%)** · `|10⟩`: **0 shots (0.0%)** *(confirmando entrelazamiento máximo)*.
 
-| ID | Señal | Tipo de Componente | Función Física en el Hardware |
-| :---: | :---: | :---: | :--- |
-| `S01` | **`En_PC`** | Buffer Tri-Z (Emisor) | Coloca el contenido del contador de programa `PC` en el Bus Interno. |
-| `S02` | **`Ld_MAR`** | Latch Carga | Captura el valor presente en el bus dentro del registro de direcciones `MAR`. |
-| `S03` | **`Mem_R`** | Bus Control | Ordena una operación de lectura a la jerarquía Caché / MMU / RAM. |
-| `S04` | **`Mem_W`** | Bus Control | Ordena una operación de escritura en Caché / MMU / RAM (activa `Dirty=1`). |
-| `S05` | **`Ld_MDR`** | Latch Carga | Carga en `MDR` el byte proveniente del Bus de Datos o del Bus Interno. |
-| `S06` | **`En_MDR`** | Buffer Tri-Z (Emisor) | Libera el dato de `MDR` hacia el Bus de Datos o el Bus Interno. |
-| `S07` | **`Ld_IR`** | Latch Carga | Carga el opcode actual desde el bus hacia el registro de instrucción `IR`. |
-| `S08` | **`En_ALU`** | Buffer Tri-Z (Emisor) | Coloca el resultado procesado por la ALU de 8 bits en el Bus Interno. |
-| `S09` | **`Ld_AX`** | Latch Carga | Carga el byte del bus en el registro acumulador `AX`. |
-| `S10` | **`En_AX`** | Buffer Tri-Z (Emisor) | Libera el valor de `AX` hacia el bus. |
-| `S11` | **`Ld_BX`** | Latch Carga | Carga el byte del bus en el registro base `BX`. |
-| `S12` | **`En_BX`** | Buffer Tri-Z (Emisor) | Libera el valor de `BX` hacia el bus. |
-| `S13` | **`Ld_CX`** | Latch Carga | Carga el byte del bus en el registro contador `CX`. |
-| `S14` | **`En_CX`** | Buffer Tri-Z (Emisor) | Libera el valor de `CX` hacia el bus. |
-| `S15` | **`Ld_DX`** | Latch Carga | Carga el byte del bus en el registro de datos `DX`. |
-| `S16` | **`En_DX`** | Buffer Tri-Z (Emisor) | Libera el valor de `DX` hacia el bus. |
-| `S17` | **`En_KBD`** | Buffer E/S | Desencola el primer carácter ASCII del Teclado FIFO (`F0h`) hacia el Bus de Datos. |
-| `S18` | **`Ld_LCD`** | Latch E/S | Captura el byte del Bus de Datos en la VRAM (`F8h`–`FFh`) y enciende el display LCD $8\times 1$. |
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/assets/bell_circuit.png" alt="Circuito Cuántico Estado de Bell" width="100%" /><br />
+      <sub><code>quantum/bell_circuit.png</code> — H(q₀) + CNOT(q₀ → q₁)</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/assets/bell_histogram.png" alt="Histograma 1024 Shots Estado de Bell" width="100%" /><br />
+      <sub><code>quantum/bell_histogram.png</code> — AerSimulator (1024 shots)</sub>
+    </td>
+  </tr>
+</table>
 
----
-
-## 6. Periféricos Mapeados en Memoria (Memory-Mapped I/O)
-
-El **`Marco 7`** de la RAM física (direcciones `E0h` a `FFh`) está reservado para la interfaz de Entrada/Salida mapeada en memoria:
-1. **Teclado Alfanumérico con Cola FIFO de $8\text{ Bytes}$ (`F0h` a `F7h`):**
-   * El usuario escribe hasta $8\text{ caracteres}$ en la celda `V19` de `Hoja 1` y ejecuta `BtnEnqueueKey`.
-   * Cada carácter se convierte a su byte ASCII hexadecimal y se almacena en `F0h`–`F7h`.
-   * Cuando el programa ejecuta `IN AX, [KBD]` (`50h`) o `IN DX, [KBD]` (`51h`), se activa `En_KBD = 1`, el byte en `F0h` viaja al registro destino y los $7\text{ bytes}$ restantes avanzan automáticamente una posición hacia la izquierda (`F1h` $\rightarrow$ `F0h`).
-2. **Pantalla LCD Alfanumérica $8\times 1$ con VRAM de $8\text{ Bytes}$ (`F8h` a `FFh`):**
-   * Cuando el programa ejecuta `OUT [LCD], AX` (`52h`) o `OUT [LCD], DX` (`53h`), se activa `Ld_LCD = 1`.
-   * El byte del registro se escribe en la siguiente posición disponible de la VRAM (`F8h` a `FFh`) y se renderiza como carácter ASCII brillante en el panel LCD `T22:AA22` junto con su registro en la bitácora de puertos E/S (`K39:P42`).
+### Ejecución Local del Simulador Cuántico
+```powershell
+pip install -r quantum/requirements.txt
+python quantum/bell_state_simulator.py
+```
 
 ---
 
-## 7. IDE Ensamblador de Dos Pasadas y Verificador de Sintaxis
+## 10. Biblioteca Oficial de 16 Cápsulas de Video (8 Pares Teoría + Práctica · CC ES/EN)
 
-En la pestaña **`Editor`**, el simulador ofrece un entorno de desarrollo dual:
-* **Panel Izquierdo (`Columnas A a E` — IDE de Alto Nivel):** Permite escribir código ensamblador utilizando mnemónicos en texto y **etiquetas simbólicas** (ej. `INICIO`, `BUCLE`, `LOOP_IO`).
-  * **Pasada 1:** Calcula el contador de ubicación de cada línea ($1\text{ byte}$ para instrucciones sin operando y $2\text{ bytes}$ para instrucciones con operando inmediato/dirección) y construye la Tabla de Símbolos con la dirección exacta de cada etiqueta.
-  * **Pasada 2:** Verifica que cada instrucción exista en la pestaña `ISA`, reemplaza las etiquetas por sus direcciones hexadecimales calculadas y genera el diagnóstico visual en la Columna E (`✅ SINTAXIS OK` en verde o `❌ ERROR SINTAXIS` en rojo).
-* **Panel Central (`Columnas G a J` — Tabla de Código Máquina Hexadecimal):** Recibe automáticamente los bytes ensamblados por el IDE o permite ingresar direcciones y valores hexadecimales de forma manual (100% compatible con la modalidad del Parcial 1).
+Incrustadas en el [Portal Web en GitHub Pages](https://davidtorricove.github.io/lacanasso-simulador-cpu-p2/#videos) y reunidas en la [Playlist Oficial de YouTube](https://youtube.com/playlist?list=PLPkbobnyJ0U0&si=nutW8Xklcb0vhmim) — cada cápsula dura ≤ 5 minutos con subtítulos CC sincronizados en Español e Inglés:
 
----
-
-## 8. Repertorio de Instrucciones Dinámico (Tabla ISA)
-
-El decodificador `Decode()` y el ejecutor `Execute()` consultan en tiempo de ejecución la pestaña **`ISA`** sin ningún opcode fijo en el código JavaScript:
-
-| Opcode (Hex) | Mnemónico | Tipo de Ciclo | Op. ALU | Reg. Destino | Reg. Origen | ¿Tiene Operando? | Condición Salto | Señales Activas Principales |
-| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `00` | `NOP` | `NOP` | `NONE` | `NONE` | `NONE` | `FALSE` | `NONE` | Ninguna |
-| `10`..`13` | `MOV AX/BX/CX/DX, imm` | `MOV_IMM` | `NONE` | `AX`..`DX` | `IMM` | `TRUE` | `NONE` | `En_MDR, Ld_Reg` |
-| `14`..`19` | `MOV RegDest, RegOrig` | `MOV_REG` | `NONE` | `AX`..`DX` | `AX`..`DX` | `FALSE` | `NONE` | `En_Orig, Ld_Dest` |
-| `20`, `21`, `26`, `27` | `LOAD AX/BX/CX/DX, [mem]` | `LOAD` | `NONE` | `AX`..`DX` | `MEM` | `TRUE` | `NONE` | `Ld_MAR, Mem_R, Ld_Reg` |
-| `24`, `25`, `2A`, `2B` | `STORE [mem], AX/BX/CX/DX` | `STORE` | `NONE` | `MEM` | `AX`..`DX` | `TRUE` | `NONE` | `En_Reg, Ld_MDR, Mem_W` |
-| `28` | `VLOAD DX, [vpn]` | `VLOAD` | `NONE` | `DX` | `MEM` | `TRUE` | `NONE` | `Ld_MAR, Mem_R, Ld_DX` |
-| `29` | `VSTORE [vpn], AX` | `VSTORE` | `NONE` | `MEM` | `AX` | `TRUE` | `NONE` | `En_AX, Ld_MDR, Mem_W` |
-| `22` | `SUB AX, imm` | `ALU_IMM` | `SUB` | `AX` | `IMM` | `TRUE` | `NONE` | `En_ALU, Ld_AX` |
-| `23` | `DEC CX` | `ALU_UNARY` | `DEC` | `CX` | `NONE` | `FALSE` | `NONE` | `En_ALU, Ld_CX` |
-| `30` | `ADD AX, BX` | `ALU_REG` | `ADD` | `AX` | `BX` | `FALSE` | `NONE` | `En_ALU, Ld_AX` |
-| `3A` | `SUB AX, DX` | `ALU_REG` | `SUB` | `AX` | `DX` | `FALSE` | `NONE` | `En_ALU, Ld_AX` |
-| `34`..`3F` | `INC / DEC / CMP / AND / XOR` | `ALU_*` | `INC`..`XOR` | `AX`..`DX` | `BX`/`IMM` | `VAR` | `NONE` | `En_ALU, Ld_Reg` |
-| `40` | `JMP addr` | `JMP` | `NONE` | `PC` | `IMM` | `TRUE` | `ALWAYS` | `En_ALU, Ld_PC` |
-| `31`, `32`, `43` | `JZ / JNZ / JC addr` | `JCC` | `NONE` | `PC` | `IMM` | `TRUE` | `ZF=1 / ZF=0 / CF=1` | `En_ALU` |
-| `50`, `51` | `IN AX/DX, [KBD]` | `IN_KBD` | `NONE` | `AX`/`DX` | `KBD` | `FALSE` | `NONE` | `En_KBD, Ld_Reg` |
-| `52`, `53` | `OUT [LCD], AX/DX` | `OUT_LCD` | `NONE` | `LCD` | `AX`/`DX` | `FALSE` | `NONE` | `En_Reg, Ld_LCD` |
-| `FF` | `HLT` | `HLT` | `NONE` | `NONE` | `NONE` | `FALSE` | `NONE` | Detiene el Reloj |
-
----
-
-## 9. Catálogo de los 3 Programas Demostrativos Oficiales
-
-Desde el panel de control o el menú **`⚡ SIMULADOR LACANASSO`** se puede precargar, ensamblar e inyectar en RAM cualquiera de los 3 algoritmos exigidos por la rúbrica:
-
-### 9.1. Programa 1: Cálculo Aritmético Iterativo con Bucles y 4 Registros (`AX`, `BX`, `CX`, `DX`)
-* **Objetivo:** Demostrar el uso coordinado de los 4 registros generales, la ALU de 8 bits, las banderas (`ZF`) y los saltos condicionales (`JNZ`).
-* **Traza de Ejecución:** Inicializa `AX = 00h`, `BX = 06h`, `CX = 04h` (4 vueltas) y `DX = 02h`. En cada iteración del bucle (`BUCLE` en `08h`) suma `ADD AX, BX`, incrementa `INC DX` y decrementa `DEC CX` saltando con `JNZ BUCLE` mientras $\text{ZF} = 0$. Al terminar las 4 vueltas ($\text{AX} = \text{18h} = 24_{10}$, $\text{DX} = \text{06h} = 6_{10}$, $\text{CX} = \text{00h}$), ejecuta la resta `SUB AX, DX` obteniendo $\text{AX} = \text{12h}$ ($18_{10}$), almacena el resultado en `80h` (`Marco 4`, activando `Dirty = 1`) y se detiene con `HLT`.
-
-### 9.2. Programa 2: Eco Interactivo de Entrada/Salida (Teclado FIFO $\rightarrow$ Pantalla LCD $8\times 1$)
-* **Objetivo:** Demostrar la comunicación por **Memory-Mapped I/O** entre la cola FIFO del teclado (`F0h`–`F7h`), los registros del CPU y la pantalla LCD $8\times 1$ (`F8h`–`FFh`).
-* **Traza de Ejecución:** Encola la cadena `"HOLA!"` ($5\text{ caracteres}$) en el `Marco 7`. Configura el contador `CX = 05h` y ejecuta un bucle que desencola cada carácter con `IN DX, [KBD]` (`En_KBD = 1`), lo copia a `AX` con `MOV AX, DX`, lo envía al display con `OUT [LCD], DX` (`Ld_LCD = 1`) y repite con `DEC CX` + `JNZ LOOP_IO` hasta encender `"H O L A !"` en verde neón en el display LCD.
-
-### 9.3. Programa 3: Estrés de Jerarquía de Memoria (`Cache Miss/Hit` + `Page Faults` + `Write-Back`)
-* **Objetivo:** Demostrar la localidad espacial en caché (`L1D`/`L2`), la interrupción de fallo de página (`Page Fault`) en la MMU y el volcado de páginas modificadas (`Dirty = 1`) hacia el área de Swap.
-* **Traza de Ejecución:**
-  1. Escribe `AAh` en la dirección `40h` (`STORE [40h], AX`), alojando el bloque en `L1D`/`L2` y marcando el `Marco 2` (`VPN 02h`) con **`Dirty Bit (D) = 1`**.
-  2. Ejecuta dos lecturas contiguas (`LOAD BX, [40h]` y `LOAD CX, [41h]`) que producen **2 `CACHE HIT` inmediatos en `L1D`** (verde brillante).
-  3. Ejecuta `VSTORE [Pág 08h], AX`: como la Página Virtual `08h` tiene **`Bit P = 0`** (en Swap), la MMU dispara en rojo **`🚨 PAGE FAULT EN VPN 08h`**, selecciona como víctima el `Marco 2` (`VPN 02h`), detecta que tiene **`Dirty = 1`** y ejecuta un **`WRITE-BACK`** copiando sus $32\text{ Bytes}$ de vuelta a `Memoria_Virtual_Swap` antes de cargar la página `08h`.
-  4. Ejecuta `VLOAD DX, [Pág 0Ah]`: dispara un **segundo `PAGE FAULT`**, trae la Página Virtual `0Ah` desde el Swap hacia la RAM y carga el byte precargado **`99h`** dentro del registro `DX`.
-
----
-
-## 10. Manual de Uso y Ejecución Paso a Paso
-
-1. El libro de **Google Sheets** está organizado en 4 hojas: `Hoja 1` (Consola Principal de Hardware), `Memoria_Virtual_Swap` (16 Páginas Virtuales de $32\text{ B}$ y Bitácora de Swap), `ISA` (Tabla dinámica del repertorio de instrucciones) y `Editor` (IDE Ensamblador de 2 pasadas y cargador hexadecimal).
-2. En **Extensiones $\rightarrow$ Apps Script** residen los 5 módulos de la arquitectura (`01_Config_Y_Buses.gs`, `02_Memoria_Y_Virtual.gs`, `03_Cache_Jerarquia.gs`, `04_Perifericos_Y_Control.gs` y `05_Constructor_Diseno_UI.gs`).
-3. Selecciona cualquiera de los 3 programas del catálogo desde la pestaña `Editor` o el menú **`⚡ SIMULADOR LACANASSO`** (se ensamblan, validan e inyectan automáticamente en RAM).
-4. Ejecuta con **`👣 STEP`** (`BtnStep`) para inspeccionar cada micro-operación animada por los buses o **`▶️ RUN`** (`BtnRun`) para corrida continua en Modo Turbo.
+| Par | Expositor | Eje Temático | 📘 Teoría (≤ 5 min) | 🧪 Práctica en Vivo (≤ 5 min) |
+| :---: | :--- | :--- | :---: | :---: |
+| **Par 1** | **David Torrico** | Modelo Von Neumann, Registros y Ciclo Canónico (`Fetch–Decode–Execute–Store`) | [#01 Ver](https://youtu.be/PiqqGvMlpNI) | [#02 Ver](https://youtu.be/QJfzIlmAj7Q) |
+| **Par 2** | **David Torrico** | Buses del Sistema, Buffers Tri-Estado (`High-Z`) y Micro-Palabra de 19 Señales | [#03 Ver](https://youtu.be/JadHBUQelTs) | [#04 Ver](https://youtu.be/KqKLMlZ2-_4) |
+| **Par 3** | **Jorge Aguirre** | Jerarquía de Caché Multinivel (`L1I`, `L1D`, `L2` Unificada) y Hit Rate | [#05 Ver](https://youtu.be/MMnC29pHGHE) | [#06 Ver](https://youtu.be/Wq8hgVJUgaE) |
+| **Par 4** | **Jorge Aguirre** | Memoria Física vs. Virtual Paginada, Tabla de Marcos y `Page Fault` Write-Back | [#07 Ver](https://youtu.be/Sjo5A65roGw) | [#08 Ver](https://youtu.be/o9R1rIfNqys) |
+| **Par 5** | **David Torrico** | E/S Mapeada en Memoria: Teclado Virtual FIFO (`0xF0–0xF7`) y LCD 8×1 (`0xF8–0xFF`) | [#09 Ver](https://youtu.be/bfUYQh7PtA8) | [#10 Ver](https://youtu.be/_yG6ZN5ZCzQ) |
+| **Par 6** | **David Torrico** | Diseño de ISA (13 Opcodes), Ensamblador 2 Pasadas y Editor CRUD en Vivo | [#11 Ver](https://youtu.be/Wtc-Ou4ciQ0) | [#12 Ver](https://youtu.be/oqQS-1FTl7M) |
+| **Par 7** | **Jorge Aguirre** | Metodologías Ágiles en Ingeniería: Tablero Kanban (WIP) y Flujo Gitflow | [#13 Ver](https://youtu.be/qw4CC8AHD6I) | [#14 Ver](https://youtu.be/s0wmwZsy8tU) |
+| **Par 8** | **Jorge Aguirre** | Computación Cuántica: Qubits, Criogenia (15 mK) y Simulación en Qiskit | [#15 Ver](https://youtu.be/bjxTBWc95qc) | [#16 Ver](https://youtu.be/WJzWe_pL5K0) |
